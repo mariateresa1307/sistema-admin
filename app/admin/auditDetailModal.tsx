@@ -20,6 +20,8 @@ import relativeTime from 'dayjs/plugin/relativeTime';
 import 'dayjs/locale/es';
 import { AuditLog } from '@/lib/types/audit';
 import { useIdResolver } from '../hooks/useIdResolver';
+import CheckCircleIcon from '@mui/icons-material/CheckCircle';
+import RefreshIcon from '@mui/icons-material/Refresh';
 
 dayjs.extend(relativeTime);
 dayjs.locale('es');
@@ -44,6 +46,9 @@ const ACTION_CONFIG: Record<string, {
   UPDATE: { label: 'Actualización', color: '#ef6c00', bgColor: '#fff3e0', icon: EditIcon, borderColor: '#f59e0b' },
   DELETE: { label: 'Eliminación', color: '#c62828', bgColor: '#ffebee', icon: DeleteIcon, borderColor: '#ef4444' },
   EXPORT: { label: 'Exportación', color: '#6a1b9a', bgColor: '#f3e5f5', icon: HistoryIcon, borderColor: '#9c27b0' },
+  CIERRE_TICKET: { label: 'Cierre de Ticket', color: '#00695c', bgColor: '#e0f2f1', icon: CheckCircleIcon, borderColor: '#00897b' },
+  REAPERTURA_TICKET: { label: 'Reapertura de Ticket', color: '#0277bd', bgColor: '#e1f5fe', icon: RefreshIcon, borderColor: '#039be5' },
+
 };
 
 const DEFAULT_CONFIG = {
@@ -75,7 +80,7 @@ const parseJsonSafely = (value: string | undefined | null): any => {
 
 const getChangedKeys = (oldObj: any, newObj: any): Set<string> => {
   const changed = new Set<string>();
-  
+
   // Si no hay newObj válido, retornar set vacío
   if (!newObj || typeof newObj !== 'object' || Array.isArray(newObj)) {
     console.log('⚠️ [getChangedKeys] newObj inválido');
@@ -89,7 +94,7 @@ const getChangedKeys = (oldObj: any, newObj: any): Set<string> => {
   Object.keys(newObj).forEach((key) => {
     const oldVal = oldSafe[key];
     const newVal = newObj[key];
-    
+
     // Comparación profunda con JSON
     if (JSON.stringify(oldVal) !== JSON.stringify(newVal)) {
       changed.add(key);
@@ -271,19 +276,19 @@ export const AuditDetailModal = ({ open, onClose, log }: AuditDetailModalProps) 
     return rest;
   }, [newValueParsed]);
 
-// 🔍 DEBUG: Verificar qué hay en los datos
-console.log('🔍 [AuditModal] oldValueParsed:', oldValueParsed);
-console.log('🔍 [AuditModal] newValueParsed:', newValueParsed);
-console.log(' [AuditModal] cleanOldData:', cleanOldData);
-console.log('🔍 [AuditModal] cleanNewData:', cleanNewData);
-console.log(' [AuditModal] cleanOldData keys:', cleanOldData ? Object.keys(cleanOldData).length : 0);
-console.log(' [AuditModal] cleanNewData keys:', cleanNewData ? Object.keys(cleanNewData).length : 0);
+  // 🔍 DEBUG: Verificar qué hay en los datos
+  console.log('🔍 [AuditModal] oldValueParsed:', oldValueParsed);
+  console.log('🔍 [AuditModal] newValueParsed:', newValueParsed);
+  console.log(' [AuditModal] cleanOldData:', cleanOldData);
+  console.log('🔍 [AuditModal] cleanNewData:', cleanNewData);
+  console.log(' [AuditModal] cleanOldData keys:', cleanOldData ? Object.keys(cleanOldData).length : 0);
+  console.log(' [AuditModal] cleanNewData keys:', cleanNewData ? Object.keys(cleanNewData).length : 0);
 
-// ✅ Calcular claves cambiadas sobre los datos LIMPIOS para evitar falsos positivos
-const changedKeys = useMemo(
-  () => getChangedKeys(cleanOldData, cleanNewData),
-  [cleanOldData, cleanNewData],
-);
+  // ✅ Calcular claves cambiadas sobre los datos LIMPIOS para evitar falsos positivos
+  const changedKeys = useMemo(
+    () => getChangedKeys(cleanOldData, cleanNewData),
+    [cleanOldData, cleanNewData],
+  );
 
   // ✅ Extracción inteligente del número de ticket para mostrarlo en lugar del ObjectId crudo
   const ticketIdentifier = useMemo(() => {
@@ -307,167 +312,252 @@ const changedKeys = useMemo(
 
   const IconComponent = config.icon;
 
-const renderChangesSection = () => {
-  if (!log.action) return null;
-  const action = log.action.toUpperCase();
+  const renderChangesSection = () => {
+    if (!log.action) return null;
+    const action = log.action.toUpperCase();
 
-  if (action === 'CREATE') {
-    return (
-      <Grid size={12}>
-        <Typography variant="caption" sx={{ textTransform: 'uppercase', color: '#1565c0', fontWeight: 700, letterSpacing: '0.5px', display: 'block', mb: 0.5 }}>
-          Registro Creado
-        </Typography>
-        <JsonViewer data={cleanNewData} title="" showLabel={false} />
-      </Grid>
-    );
-  }
-
- if (action === 'UPDATE') {
-    //  VERIFICAR SI HAY DATOS VÁLIDOS
-    if (!cleanOldData && !cleanNewData) {
+    if (action === 'CREATE') {
       return (
         <Grid size={12}>
-          <Box sx={{ p: 2, bgcolor: '#fff8e1', borderRadius: '8px', border: '1px solid #ffe082' }}>
-            <Typography variant="body2" sx={{ color: '#666' }}>
-              No hay datos de comparación disponibles para esta actualización.
-            </Typography>
-          </Box>
+          <Typography variant="caption" sx={{ textTransform: 'uppercase', color: '#1565c0', fontWeight: 700, letterSpacing: '0.5px', display: 'block', mb: 0.5 }}>
+            Registro Creado
+          </Typography>
+          <JsonViewer data={cleanNewData} title="" showLabel={false} />
         </Grid>
       );
     }
 
-    return (
-      <>
-        <Grid size={{ xs: 12, md: 6 }}>
-          <Typography variant="caption" sx={{ textTransform: 'uppercase', color: '#ef6c00', fontWeight: 700, letterSpacing: '0.5px', display: 'block', mb: 0.5 }}>
-            Valor Anterior
-          </Typography>
-          <JsonViewer data={cleanOldData} title="" showLabel={false} highlightKeys={changedKeys} />
-        </Grid>
-        <Grid size={{ xs: 12, md: 6 }}>
-          <Typography variant="caption" sx={{ textTransform: 'uppercase', color: '#2e7d32', fontWeight: 700, letterSpacing: '0.5px', display: 'block', mb: 0.5 }}>
-            Valor Actual
-          </Typography>
-          <JsonViewer data={cleanNewData} title="" showLabel={false} highlightKeys={changedKeys} />
-        </Grid>
-      </>
-    );
-  }
-
-    if (action === 'DELETE') {
-      if (!cleanOldData || typeof cleanOldData !== 'object' || Array.isArray(cleanOldData)) {
+    if (action === 'UPDATE') {
+      //  VERIFICAR SI HAY DATOS VÁLIDOS
+      if (!cleanOldData && !cleanNewData) {
         return (
           <Grid size={12}>
-            <Typography variant="caption" sx={{ textTransform: 'uppercase', color: '#c62828', fontWeight: 700, letterSpacing: '0.5px', display: 'block', mb: 0.5 }}>
-              Registro Eliminado
-            </Typography>
-            <JsonViewer data={cleanOldData} title="" showLabel={false} />
+            <Box sx={{ p: 2, bgcolor: '#fff8e1', borderRadius: '8px', border: '1px solid #ffe082' }}>
+              <Typography variant="body2" sx={{ color: '#666' }}>
+                No hay datos de comparación disponibles para esta actualización.
+              </Typography>
+            </Box>
           </Grid>
         );
       }
 
-      const recordName = cleanOldData.name || cleanOldData.valor || cleanOldData.nombre || cleanOldData.subject || cleanOldData.caseNumber || cleanOldData.email || cleanOldData.id_circuito || log.recordId || 'Registro sin nombre';
-      const primaryIdentifier = cleanOldData.caseNumber || cleanOldData.id_circuito || cleanOldData.id_netuno || (typeof log.recordId === 'string' && log.recordId) || null;
-      
-      // Ya están limpios, pero filtramos valores vacíos para mayor limpieza
-      const detailEntries = Object.entries(cleanOldData).filter(
-        ([_, val]) => val !== null && val !== undefined && val !== ''
+      return (
+        <>
+          <Grid size={{ xs: 12, md: 6 }}>
+            <Typography variant="caption" sx={{ textTransform: 'uppercase', color: '#ef6c00', fontWeight: 700, letterSpacing: '0.5px', display: 'block', mb: 0.5 }}>
+              Valor Anterior
+            </Typography>
+            <JsonViewer data={cleanOldData} title="" showLabel={false} highlightKeys={changedKeys} />
+          </Grid>
+          <Grid size={{ xs: 12, md: 6 }}>
+            <Typography variant="caption" sx={{ textTransform: 'uppercase', color: '#2e7d32', fontWeight: 700, letterSpacing: '0.5px', display: 'block', mb: 0.5 }}>
+              Valor Actual
+            </Typography>
+            <JsonViewer data={cleanNewData} title="" showLabel={false} highlightKeys={changedKeys} />
+          </Grid>
+        </>
       );
+    }
 
+if (action === 'DELETE') {
+    if (!cleanOldData || typeof cleanOldData !== 'object' || Array.isArray(cleanOldData)) {
       return (
         <Grid size={12}>
-          <Box
-            sx={{
-              mb: 2,
-              p: 2,
-              borderRadius: '10px',
-              bgcolor: '#ffebee',
-              border: '1px solid #ef9a9a',
-              borderLeft: '4px solid #c62828',
-            }}
-          >
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
-              <DeleteIcon sx={{ color: '#c62828', fontSize: 20 }} />
-              <Typography variant="caption" sx={{ textTransform: 'uppercase', color: '#c62828', fontWeight: 700, letterSpacing: '0.5px' }}>
-                Registro Eliminado
-              </Typography>
-            </Box>
-
-            <Typography variant="h6" sx={{ fontWeight: 700, color: '#7f1d1d', lineHeight: 1.3, wordBreak: 'break-word' }}>
-              {recordName}
-            </Typography>
-
-            {primaryIdentifier && primaryIdentifier !== recordName && (
-              <Typography
-                variant="caption"
-                sx={{
-                  fontFamily: 'monospace',
-                  fontSize: '0.8rem',
-                  color: '#b91c1c',
-                  bgcolor: 'rgba(255,255,255,0.6)',
-                  px: 1,
-                  py: 0.3,
-                  borderRadius: '4px',
-                  display: 'inline-block',
-                  mt: 0.5,
-                }}
-              >
-                {primaryIdentifier}
-              </Typography>
-            )}
-          </Box>
-
-          <Box sx={{ bgcolor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', p: 2, maxHeight: 400, overflow: 'auto' }}>
-            <Typography variant="caption" sx={{ textTransform: 'uppercase', color: '#64748b', fontWeight: 700, letterSpacing: '0.5px', display: 'block', mb: 1 }}>
-              Datos del Registro ({detailEntries.length} campos)
-            </Typography>
-
-            <Grid container spacing={1}>
-              {detailEntries.map(([key, value]) => {
-                const displayValue = formatValue(value);
-                return (
-                  <Grid size={{ xs: 12, sm: 6 }} key={key}>
-                    <Box sx={{ px: 1.5, py: 1, borderRadius: '6px', bgcolor: '#ffffff', border: '1px solid #e2e8f0', height: '100%' }}>
-                      <Typography variant="caption" sx={{ textTransform: 'uppercase', color: '#64748b', fontWeight: 700, fontSize: '0.65rem', letterSpacing: '0.5px', display: 'block', mb: 0.25 }}>
-                        {key}
-                      </Typography>
-                      <Typography variant="body2" sx={{ color: '#0f172a', fontWeight: 600, fontSize: '0.85rem', wordBreak: 'break-word', lineHeight: 1.4 }}>
-                        {displayValue}
-                      </Typography>
-                    </Box>
-                  </Grid>
-                );
-              })}
-
-              {detailEntries.length === 0 && (
-                <Grid size={12}>
-                  <Typography variant="body2" sx={{ color: '#94a3b8', fontStyle: 'italic', textAlign: 'center', py: 2 }}>
-                    No hay datos adicionales registrados
-                  </Typography>
-                </Grid>
-              )}
-            </Grid>
-          </Box>
+          <Typography variant="caption" sx={{ textTransform: 'uppercase', color: '#c62828', fontWeight: 700, letterSpacing: '0.5px', display: 'block', mb: 0.5 }}>
+            Registro Eliminado
+          </Typography>
+          <JsonViewer data={cleanOldData} title="" showLabel={false} />
         </Grid>
       );
     }
 
+    const recordName = cleanOldData.name || cleanOldData.valor || cleanOldData.nombre || cleanOldData.subject || cleanOldData.caseNumber || cleanOldData.email || cleanOldData.id_circuito || log.recordId || 'Registro sin nombre';
+    const primaryIdentifier = cleanOldData.caseNumber || cleanOldData.id_circuito || cleanOldData.id_netuno || (typeof log.recordId === 'string' && log.recordId) || null;
+    
+    const detailEntries = Object.entries(cleanOldData).filter(
+      ([_, val]) => val !== null && val !== undefined && val !== ''
+    );
+
+    return (
+      <Grid size={12}>
+        <Box
+          sx={{
+            mb: 2,
+            p: 2,
+            borderRadius: '10px',
+            bgcolor: '#ffebee',
+            border: '1px solid #ef9a9a',
+            borderLeft: '4px solid #c62828',
+          }}
+        >
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
+            <DeleteIcon sx={{ color: '#c62828', fontSize: 20 }} />
+            <Typography variant="caption" sx={{ textTransform: 'uppercase', color: '#c62828', fontWeight: 700, letterSpacing: '0.5px' }}>
+              Registro Eliminado
+            </Typography>
+          </Box>
+
+          <Typography variant="h6" sx={{ fontWeight: 700, color: '#7f1d1d', lineHeight: 1.3, wordBreak: 'break-word' }}>
+            {recordName}
+          </Typography>
+
+          {primaryIdentifier && primaryIdentifier !== recordName && (
+            <Typography
+              variant="caption"
+              sx={{
+                fontFamily: 'monospace',
+                fontSize: '0.8rem',
+                color: '#b91c1c',
+                bgcolor: 'rgba(255,255,255,0.6)',
+                px: 1,
+                py: 0.3,
+                borderRadius: '4px',
+                display: 'inline-block',
+                mt: 0.5,
+              }}
+            >
+              {primaryIdentifier}
+            </Typography>
+          )}
+        </Box>
+
+        <Box sx={{ bgcolor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', p: 2, maxHeight: 400, overflow: 'auto' }}>
+          <Typography variant="caption" sx={{ textTransform: 'uppercase', color: '#64748b', fontWeight: 700, letterSpacing: '0.5px', display: 'block', mb: 1 }}>
+            Datos del Registro ({detailEntries.length} campos)
+          </Typography>
+
+          <Grid container spacing={1}>
+            {detailEntries.map(([key, value]) => {
+              const displayValue = formatValue(value);
+              return (
+                <Grid size={{ xs: 12, sm: 6 }} key={key}>
+                  <Box sx={{ px: 1.5, py: 1, borderRadius: '6px', bgcolor: '#ffffff', border: '1px solid #e2e8f0', height: '100%' }}>
+                    <Typography variant="caption" sx={{ textTransform: 'uppercase', color: '#64748b', fontWeight: 700, fontSize: '0.65rem', letterSpacing: '0.5px', display: 'block', mb: 0.25 }}>
+                      {key}
+                    </Typography>
+                    <Typography variant="body2" sx={{ color: '#0f172a', fontWeight: 600, fontSize: '0.85rem', wordBreak: 'break-word', lineHeight: 1.4 }}>
+                      {displayValue}
+                    </Typography>
+                  </Box>
+                </Grid>
+              );
+            })}
+
+            {detailEntries.length === 0 && (
+              <Grid size={12}>
+                <Typography variant="body2" sx={{ color: '#94a3b8', fontStyle: 'italic', textAlign: 'center', py: 2 }}>
+                  No hay datos adicionales registrados
+                </Typography>
+              </Grid>
+            )}
+          </Grid>
+        </Box>
+      </Grid>
+    );
+  }
+if (action === 'CIERRE_TICKET') {
+    const caseNumber = cleanOldData?.caseNumber || cleanNewData?.caseNumber || ticketIdentifier || log.recordId || 'S/N';
+    return (
+      <Grid size={12}>
+        <Box
+          sx={{
+            p: 3,
+            borderRadius: '12px',
+            bgcolor: '#e0f2f1',
+            border: '1px solid #80cbc4',
+            borderLeft: '5px solid #00897b',
+            display: 'flex',
+            alignItems: 'center',
+            gap: 2,
+          }}
+        >
+          <CheckCircleIcon sx={{ fontSize: 30, color: '#1c6900' }} />
+          <Box>
+            <Typography variant="caption" sx={{ textTransform: 'uppercase', color: '#00695c', fontWeight: 700, letterSpacing: '0.5px', display: 'block' }}>
+              Ticket Cerrado
+            </Typography>
+            <Typography variant="h6" sx={{ fontWeight: 600, color: '#004d40', lineHeight: 1 }}>
+              {caseNumber}
+            </Typography>
+            <Typography variant="body2" sx={{ color: '#00695c', mt: 0.5 }}>
+              El ticket fue marcado como cerrado por el usuario.
+            </Typography>
+          </Box>
+        </Box>
+
+        {/* Mostrar el estado anterior si existe */}
+        {cleanOldData && (
+          <Box sx={{ mt: 2 }}>
+            <Typography variant="caption" sx={{ textTransform: 'uppercase', color: '#64748b', fontWeight: 700, letterSpacing: '0.5px', display: 'block', mb: 0.5 }}>
+              Estado Anterior del Ticket
+            </Typography>
+            <JsonViewer data={cleanOldData} title="" showLabel={false} />
+          </Box>
+        )}
+      </Grid>
+    );
+  }
+
+   if (action === 'REAPERTURA_TICKET') {
+    const caseNumber = cleanOldData?.caseNumber || cleanNewData?.caseNumber || ticketIdentifier || log.recordId || 'S/N';
+    return (
+      <Grid size={12}>
+        <Box
+          sx={{
+            p: 3,
+            borderRadius: '12px',
+            bgcolor: '#e1f5fe',
+            border: '1px solid #81d4fa',
+            borderLeft: '5px solid #039be5',
+            display: 'flex',
+            alignItems: 'center',
+            gap: 2,
+          }}
+        >
+          <RefreshIcon sx={{ fontSize: 40, color: '#0277bd' }} />
+          <Box>
+            <Typography variant="caption" sx={{ textTransform: 'uppercase', color: '#0277bd', fontWeight: 700, letterSpacing: '0.5px', display: 'block' }}>
+              Ticket Reabierto
+            </Typography>
+            <Typography variant="h6" sx={{ fontWeight: 700, color: '#01579b', lineHeight: 1.2 }}>
+              {caseNumber}
+            </Typography>
+            <Typography variant="body2" sx={{ color: '#0277bd', mt: 0.5 }}>
+              El ticket fue reabierto y vuelto a estado activo.
+            </Typography>
+          </Box>
+        </Box>
+
+        {cleanOldData && (
+          <Box sx={{ mt: 2 }}>
+            <Typography variant="caption" sx={{ textTransform: 'uppercase', color: '#64748b', fontWeight: 700, letterSpacing: '0.5px', display: 'block', mb: 0.5 }}>
+              Estado Anterior del Ticket
+            </Typography>
+            <JsonViewer data={cleanOldData} title="" showLabel={false} />
+          </Box>
+        )}
+      </Grid>
+    );
+  }
     return null;
   };
 
-const getActionDividerConfig = (action: string, changesCount = 0) => {
+ const getActionDividerConfig = (action: string, changesCount = 0) => {
   switch (action.toUpperCase()) {
     case 'DELETE':
       return { label: 'Datos Eliminados', icon: <DeleteIcon sx={{ fontSize: 16 }} />, bgcolor: '#ffebee', color: '#c62828' };
     case 'CREATE':
       return { label: 'Datos Creados', icon: <AddCircleIcon sx={{ fontSize: 16 }} />, bgcolor: '#e3f2fd', color: '#1565c0' };
+    case 'CIERRE_TICKET': 
+      return { label: 'Ticket Cerrado', icon: <CheckCircleIcon sx={{ fontSize: 16 }} />, bgcolor: '#e0f2f1', color: '#00695c' };
+    case 'REAPERTURA_TICKET':  
+      return { label: 'Ticket Reabierto', icon: <RefreshIcon sx={{ fontSize: 16 }} />, bgcolor: '#e1f5fe', color: '#0277bd' };
     case 'UPDATE':
     default:
       return {
-        // ✅ CAMBIO: Solo mostrar si hay cambios reales
         label: changesCount > 0
           ? `${changesCount} ${changesCount === 1 ? 'Cambio Realizado' : 'Cambios Realizados'}`
-          : 'Actualización de Registro',  // ← Mensaje genérico si no hay cambios detectados
+          : 'Actualización de Registro',
         icon: <CompareArrowsIcon sx={{ fontSize: 16 }} />,
         bgcolor: changesCount > 0 ? '#fff3e0' : '#f1f5f9',
         color: changesCount > 0 ? '#ef6c00' : '#64748b'
@@ -576,20 +666,20 @@ const getActionDividerConfig = (action: string, changesCount = 0) => {
                 </Grid>
 
                 {/* ✅ MUESTRA EL NÚMERO DE TICKET LEGIBLE EN LUGAR DEL OBJECTID CRUDO */}
-               {log.recordId && (
-  <Grid size={12}>
-    <Typography variant="caption" sx={{ textTransform: 'uppercase', color: '#64748b', fontWeight: 700, letterSpacing: '0.5px', display: 'block', mb: 0.5 }}>
-      Registro
-    </Typography>
-    <Typography variant="body2" sx={{ fontFamily: 'monospace', fontSize: '0.8rem', color: '#475569', bgcolor: '#f8fafc', px: 1.5, py: 0.5, borderRadius: '6px', display: 'inline-block' }}>
-      {ticketIdentifier 
-        ? `Ticket: ${ticketIdentifier}` 
-        : (lookupMap.get(String(log.recordId)) || log.recordId)}
-    </Typography>
-  </Grid>
-)}
+                {log.recordId && (
+                  <Grid size={12}>
+                    <Typography variant="caption" sx={{ textTransform: 'uppercase', color: '#64748b', fontWeight: 700, letterSpacing: '0.5px', display: 'block', mb: 0.5 }}>
+                      Registro
+                    </Typography>
+                    <Typography variant="body2" sx={{ fontFamily: 'monospace', fontSize: '0.8rem', color: '#475569', bgcolor: '#f8fafc', px: 1.5, py: 0.5, borderRadius: '6px', display: 'inline-block' }}>
+                      {ticketIdentifier
+                        ? `Ticket: ${ticketIdentifier}`
+                        : (lookupMap.get(String(log.recordId)) || log.recordId)}
+                    </Typography>
+                  </Grid>
+                )}
 
-                 {/* ✅ DETALLES MEJORADOS: Reemplaza el ID crudo por el número de ticket si está disponible */}
+                {/* ✅ DETALLES MEJORADOS: Reemplaza el ID crudo por el número de ticket si está disponible */}
                 {log.details && (
                   <Grid size={12}>
                     <Typography variant="caption" sx={{ textTransform: 'uppercase', color: '#64748b', fontWeight: 700, letterSpacing: '0.5px', display: 'block', mb: 0.5 }}>
@@ -598,12 +688,12 @@ const getActionDividerConfig = (action: string, changesCount = 0) => {
                     <Typography variant="body2" sx={{ color: '#334155', fontWeight: 500 }}>
                       {(() => {
                         let detailsText = resolveText(log.details);
-                        
+
                         // ✅ Si tenemos el número de ticket y el texto contiene "ID: <objectId>", lo reemplazamos
                         if (ticketIdentifier && /ID:\s*[a-fA-F0-9]{24}/i.test(detailsText)) {
                           detailsText = detailsText.replace(/ID:\s*[a-fA-F0-9]{24}/i, `Ticket: ${ticketIdentifier}`);
                         }
-                        
+
                         return detailsText;
                       })()}
                     </Typography>
