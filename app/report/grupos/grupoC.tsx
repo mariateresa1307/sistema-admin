@@ -116,6 +116,7 @@ interface TicketPorOperador {
     total: number;     
   comoResponsable: number; 
   comoAsignado: number;
+  cerrados?: number;
 }
 
 interface GrupoCReportPreview extends ReportePreview {
@@ -334,12 +335,16 @@ export const GrupoC = ({ reportPreview }: Props) => {
                       </Box>
 
                       {/* Fila Inferior: Desglose Responsable vs Asignado */}
-                      <Box sx={{ display: 'flex', gap: 3, pl: 7, fontSize: '0.75rem' }}>
+                      <Box sx={{ display: 'flex', gap: 3, pl: 7, fontSize: '0.75rem', flexWrap: 'wrap' }}>
                         <Typography sx={{ color: '#0288d1', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 0.5 }}>
                           👑 Resp: {op.comoResponsable}
                         </Typography>
                         <Typography sx={{ color: '#7b1fa2', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 0.5 }}>
                           🎯 Asig: {op.comoAsignado}
+                        </Typography>
+                        {/* ✅ NUEVA LÍNEA: Tickets Cerrados */}
+                        <Typography sx={{ color: '#2e7d32', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                          ✅ Cerrados: {op.cerrados || 0}
                         </Typography>
                       </Box>
                     </Box>

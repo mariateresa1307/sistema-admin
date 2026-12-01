@@ -6,9 +6,10 @@ import { ReportePreview } from 'app/utils/types';
 interface TicketPorOperador {
   name: string;
   total: number;
-  cantidad: number; // Se mantiene por compatibilidad
+  cantidad: number;
   comoResponsable: number;
   comoAsignado: number;
+  cerrados: number;
 }
 
 interface ExportGrupoCParams {
@@ -76,6 +77,7 @@ export const exportReporteGrupoCExcel = async ({
     { key: 'total', width: 12 },
     { key: 'resp', width: 18 },
     { key: 'asig', width: 18 },
+    { key: 'cerrados', width: 15 }, 
   ];
 
   // ✅ MERGES ACTUALIZADOS A 5 COLUMNAS (A:E)
@@ -219,7 +221,7 @@ export const exportReporteGrupoCExcel = async ({
   currentRow++;
 
   const headerRanking = ws.getRow(currentRow);
-  ['Posición', 'Operador', 'Total', 'Como Responsable', 'Como Asignado'].forEach((h, i) => {
+  ['Posición', 'Operador', 'Total', 'Como Responsable', 'Como Asignado', 'Cerrados'].forEach((h, i) => {
     const c = headerRanking.getCell(i + 1);
     c.value = h;
     c.font = { bold: true, size: 10, color: { argb: BLANCO } };
@@ -239,8 +241,9 @@ export const exportReporteGrupoCExcel = async ({
     r.getCell(3).value = op.total;
     r.getCell(4).value = op.comoResponsable;
     r.getCell(5).value = op.comoAsignado;
+    r.getCell(6).value = op.cerrados || 0; 
 
-    for (let i = 1; i <= 5; i++) {
+    for (let i = 1; i <= 6; i++) {
       r.getCell(i).border = borde();
       r.getCell(i).alignment = { vertical: 'middle', horizontal: i === 2 ? 'left' : 'center' };
     }
@@ -252,7 +255,7 @@ export const exportReporteGrupoCExcel = async ({
     r.getCell(5).font = { color: { argb: GRIS } };
 
     const bgColor = idx % 2 === 0 ? GRIS_CLARO : BLANCO;
-    for (let i = 1; i <= 5; i++) {
+    for (let i = 1; i <= 6; i++) {
       r.getCell(i).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: bgColor } };
     }
     currentRow++;
