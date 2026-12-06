@@ -110,15 +110,18 @@ const UserMenu = React.memo<{ onThemeToggle: (mode: ThemeMode) => void; isDark: 
   }, []);
 
   const initial = userData ? userData.primerNombre[0]?.toUpperCase() : "U";
-  const handleLogout = async () => {
+  
+const handleLogout = async () => {
     setAnchorEl(null);
     try {
-      // await logout();
+      //  1. Llamar al backend MIENTRAS el token sigue en localStorage
+      await logout();
     } catch (error) {
+      // Si falla (token expirado, red), igual cerramos sesión
       console.error('Error durante el logout:', error);
     } finally {
-      
-      clearSessionTurno(); 
+      // 2. Limpiar SIEMPRE, después de la llamada
+      clearSessionTurno();
       localStorage.clear();
       window.location.href = '/';
     }
@@ -287,7 +290,7 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
   
   const handleNavigate = React.useCallback((path: string) => router.push(path), [router]);
   const handleLogout = React.useCallback(async () => {
-    try { /* await logout(); */ } catch (error) { console.error('Error durante el logout:', error); } 
+    try {  await logout();} catch (error) { console.error('Error durante el logout:', error); } 
     finally { clearSessionTurno(); localStorage.clear(); window.location.href = '/'; }
   }, []);
 

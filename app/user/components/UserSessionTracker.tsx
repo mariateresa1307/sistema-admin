@@ -118,7 +118,7 @@ const reasonKey =
     if (inactivityRef.current) clearTimeout(inactivityRef.current);
     events.forEach((event) => window.removeEventListener(event, resetInactivity));
   };
-}, [isAuthenticated, user?.username]); // ✅ Quita handleLogout y resetInactivity de las dependencias
+}, [isAuthenticated, user?.username]); //  Quita handleLogout y resetInactivity de las dependencias
 
   return null;
 };

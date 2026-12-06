@@ -459,31 +459,7 @@ if (action === 'CIERRE_TICKET') {
     const caseNumber = cleanOldData?.caseNumber || cleanNewData?.caseNumber || ticketIdentifier || log.recordId || 'S/N';
     return (
       <Grid size={12}>
-        <Box
-          sx={{
-            p: 3,
-            borderRadius: '12px',
-            bgcolor: '#e0f2f1',
-            border: '1px solid #80cbc4',
-            borderLeft: '5px solid #00897b',
-            display: 'flex',
-            alignItems: 'center',
-            gap: 2,
-          }}
-        >
-          <CheckCircleIcon sx={{ fontSize: 30, color: '#1c6900' }} />
-          <Box>
-            <Typography variant="caption" sx={{ textTransform: 'uppercase', color: '#00695c', fontWeight: 700, letterSpacing: '0.5px', display: 'block' }}>
-              Ticket Cerrado
-            </Typography>
-            <Typography variant="h6" sx={{ fontWeight: 600, color: '#004d40', lineHeight: 1 }}>
-              {caseNumber}
-            </Typography>
-            <Typography variant="body2" sx={{ color: '#00695c', mt: 0.5 }}>
-              El ticket fue marcado como cerrado por el usuario.
-            </Typography>
-          </Box>
-        </Box>
+       
 
         {/* Mostrar el estado anterior si existe */}
         {cleanOldData && (
@@ -504,7 +480,7 @@ if (action === 'CIERRE_TICKET') {
       <Grid size={12}>
         <Box
           sx={{
-            p: 3,
+            p: 2,
             borderRadius: '12px',
             bgcolor: '#e1f5fe',
             border: '1px solid #81d4fa',
@@ -516,12 +492,6 @@ if (action === 'CIERRE_TICKET') {
         >
           <RefreshIcon sx={{ fontSize: 40, color: '#0277bd' }} />
           <Box>
-            <Typography variant="caption" sx={{ textTransform: 'uppercase', color: '#0277bd', fontWeight: 700, letterSpacing: '0.5px', display: 'block' }}>
-              Ticket Reabierto
-            </Typography>
-            <Typography variant="h6" sx={{ fontWeight: 700, color: '#01579b', lineHeight: 1.2 }}>
-              {caseNumber}
-            </Typography>
             <Typography variant="body2" sx={{ color: '#0277bd', mt: 0.5 }}>
               El ticket fue reabierto y vuelto a estado activo.
             </Typography>
@@ -621,7 +591,7 @@ if (action === 'CIERRE_TICKET') {
                       Fecha y Hora
                     </Typography>
                   </Box>
-                  <Typography variant="body2" sx={{ fontWeight: 600, color: '#0f172a' }}>
+                  <Typography variant="body2" sx={{ fontWeight: 400, color: '#0f172a' }}>
                     {eventDate ? eventDate.format('DD/MM/YYYY HH:mm:ss') : '—'}
                   </Typography>
                   {eventDate && (
@@ -638,7 +608,7 @@ if (action === 'CIERRE_TICKET') {
                       Usuario
                     </Typography>
                   </Box>
-                  <Typography variant="body2" sx={{ fontWeight: 600, color: '#0f172a' }}>
+                  <Typography variant="body2" sx={{ fontWeight: 400, color: '#0f172a' }}>
                     {log.userEmail || '—'}
                   </Typography>
                 </Grid>
@@ -646,11 +616,11 @@ if (action === 'CIERRE_TICKET') {
                 <Grid size={{ xs: 12, sm: 6 }}>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
                     <LocationOnIcon sx={{ fontSize: 16, color: '#64748b' }} />
-                    <Typography variant="caption" sx={{ textTransform: 'uppercase', color: '#64748b', fontWeight: 700, letterSpacing: '0.5px' }}>
+                    <Typography variant="caption" sx={{ textTransform: 'uppercase', color: '#64748b', fontWeight: 400, letterSpacing: '0.5px' }}>
                       Dirección IP
                     </Typography>
                   </Box>
-                  <Typography variant="body2" sx={{ fontWeight: 600, color: '#0f172a', fontFamily: 'monospace', bgcolor: '#f1f5f9', px: 1.5, py: 0.5, borderRadius: '6px', display: 'inline-block' }}>
+                  <Typography variant="body2" sx={{ fontWeight: 400, color: '#0f172a', fontFamily: 'monospace', bgcolor: '#f1f5f9', px: 1.5, py: 0.5, borderRadius: '6px', display: 'inline-block' }}>
                     {extractIpFromLog(log) || '—'}
                   </Typography>
                 </Grid>

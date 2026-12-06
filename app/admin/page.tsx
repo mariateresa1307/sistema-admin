@@ -1,57 +1,69 @@
 'use client';
 import React, { useState, useEffect, useCallback } from 'react';
-import { Box, Typography, Card, CardContent, CardActionArea, Stack, Avatar, Grid, CircularProgress } from '@mui/material';
-import { Edit as EditIcon, Delete as DeleteIcon, Person as PersonIcon, CalendarToday as CalendarIcon } from '@mui/icons-material';
+import {
+  Box, Typography, Card, CardContent, CardActionArea,
+  Grid, CircularProgress, Chip,
+} from '@mui/material';
+import {
+  Edit as EditIcon, Delete as DeleteIcon, Person as PersonIcon,
+  CalendarToday as CalendarIcon,
+} from '@mui/icons-material';
 import AuditFilters from './auditFilters';
 import { ContainerBox } from '../components/containerBox';
 import { getAuditStats } from '@/lib/api';
 import { AuditStats } from '@/lib/types/audit';
+import { alpha } from '@mui/material/styles';
 
 interface CardConfig {
   id: string;
   title: string;
   description: string;
-  icon: React.ElementType;
-  gradient: string;
+  icon: React.ReactElement<{ sx?: any }>;
   statKey: keyof AuditStats;
-  actionFilter?: string; 
+  actionFilter?: string;
+  color: string;
+  chipBg: string;
 }
 
 const cardsConfig: CardConfig[] = [
-  { 
-    id: 'ediciones', 
-    title: 'Ediciones', 
-    description: 'Registros actualizados', 
-    icon: EditIcon, 
-    gradient: 'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)', 
+  {
+    id: 'ediciones',
+    title: 'Ediciones',
+    description: 'Registros actualizados',
+    icon: <EditIcon />,
     statKey: 'ediciones',
-    actionFilter: 'UPDATE'
+    actionFilter: 'UPDATE',
+    color: '#7c3aed',
+    chipBg: '#ede9fe',
   },
-  { 
-    id: 'eliminados', 
-    title: 'Eliminados', 
-    description: 'Registros borrados', 
-    icon: DeleteIcon, 
-    gradient: 'linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%)', 
+  {
+    id: 'eliminados',
+    title: 'Eliminados',
+    description: 'Registros borrados',
+    icon: <DeleteIcon />,
     statKey: 'eliminados',
-    actionFilter: 'DELETE'
+    actionFilter: 'DELETE',
+    color: '#ef4444',
+    chipBg: '#fee2e2',
   },
-  { 
-    id: 'usuarios', 
-    title: 'Usuarios Activos', 
-    description: 'Sesiones iniciadas', 
-    icon: PersonIcon, 
-    gradient: 'linear-gradient(135deg, #fccb90 0%, #d57eeb 100%)', 
+  {
+    id: 'usuarios',
+    title: 'Usuarios Activos',
+    description: 'Sesiones iniciadas',
+    icon: <PersonIcon />,
     statKey: 'usuarios',
-    actionFilter: 'LOGIN'
+    actionFilter: 'LOGIN',
+    color: '#10b981',
+    chipBg: '#d1fae5',
   },
-  { 
-    id: 'historial', 
-    title: 'Acciones del Día', 
-    description: 'Registros hoy', 
-    icon: CalendarIcon,
-    gradient: 'linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)', 
+  {
+    id: 'historial',
+    title: 'Acciones del Día',
+    description: 'Registros hoy',
+    icon: <CalendarIcon />,
     statKey: 'historial',
+    color: '#3b82f6',
+    chipBg: '#dbeafe',
   },
 ];
 
@@ -78,103 +90,136 @@ export default function AdminPage() {
 
   const handleCardClick = useCallback((id: string) => {
     setSelectedCard((prev) => (prev === id ? null : id));
-    
     const card = cardsConfig.find((c) => c.id === id);
     if (card?.actionFilter) {
       window.dispatchEvent(new CustomEvent('audit-filter-action', {
-        detail: { action: card.actionFilter }
+        detail: { action: card.actionFilter },
       }));
     } else if (id === 'historial') {
-    
       window.dispatchEvent(new CustomEvent('audit-filter-action', {
-        detail: { action: null }
+        detail: { action: null },
       }));
     }
   }, []);
 
   return (
     <ContainerBox title="Panel de Auditoría" subtitle="Resumen de actividad del sistema">
-      <Grid container spacing={2} sx={{ mb: 4 }}>
+      <Grid container spacing={2.5} sx={{ mb: 4 }}>
         {cardsConfig.map((card) => {
-          const IconComponent = card.icon;
           const isSelected = selectedCard === card.id;
           const count = stats?.[card.statKey] ?? 0;
 
           return (
             <Grid key={card.id} size={{ xs: 12, sm: 6, md: 3 }}>
               <Card
+                elevation={0}
                 sx={{
-                  borderRadius: '16px',
-                  boxShadow: isSelected 
-                    ? '0 8px 20px rgba(0,0,0,0.25), 0 0 0 3px rgba(8,7,105,0.3)' 
-                    : '0 4px 12px rgba(0,0,0,0.05)',
-                  background: card.gradient,
+                  width: '100%',
+                  p: '24px',
+                  borderRadius: '18px',
+                  bgcolor: '#ffffff',
+                  border: `1px solid ${alpha(card.color, 0.15)}`,
+                  position: 'relative',
+                  overflow: 'hidden',
                   transition: 'all 0.3s ease',
-                  transform: isSelected ? 'scale(1.03)' : 'scale(1)',
                   cursor: 'pointer',
                   '&:hover': {
-                    transform: 'scale(1.02)',
-                    boxShadow: '0 8px 20px rgba(0,0,0,0.15)',
+                    boxShadow: `0 12px 24px -8px ${alpha(card.color, 0.3)}`,
+                    borderColor: alpha(card.color, 0.4),
                   },
                 }}
               >
-                <CardActionArea onClick={() => handleCardClick(card.id)} sx={{ height: '100%' }}>
-                  <CardContent sx={{ p: 2.5 }}>
-                    <Stack direction="row" justifyContent="space-between" alignItems="flex-start">
-                      <Box>
-                        {loading ? (
-                          <CircularProgress size={32} sx={{ color: 'white' }} />
-                        ) : (
-                          <Typography 
-                            variant="h3" 
-                            sx={{ 
-                              fontWeight: 800, 
-                              color: 'white', 
+                {/* Acento circular sutil */}
+                <Box
+                  sx={{
+                    position: 'absolute',
+                    top: -20,
+                    right: -20,
+                    width: 80,
+                    height: 80,
+                    borderRadius: '50%',
+                    bgcolor: alpha(card.color, 0.06),
+                    transition: '0.3s',
+                  }}
+                />
+
+                <CardActionArea
+                  onClick={() => handleCardClick(card.id)}
+                  title={card.description}
+                  sx={{ height: '100%', p: 0 }}
+                >
+                  <CardContent sx={{ p: 0 }}>
+                    {/* Fila superior: chip (texto GRIS) + icono (con fondo CUADRADO pastel) */}
+                    <Box
+                      sx={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        mb: 3,
+                      }}
+                    >
+                      <Chip
+                        label={card.title}
+                        size="small"
+                        sx={{
+                          bgcolor: card.chipBg,
+                          color: '#475569', // ✅ CAMBIO 1: texto gris, no color fuerte
+                          fontWeight: 700,
+                          fontSize: '0.78rem',
+                          height: '28px',
+                          borderRadius: '9999px',
+                          px: 0.5,
+                          '& .MuiChip-label': { px: 1.5 },
+                        }}
+                      />
+                      {/* ✅ CAMBIO 2: icono dentro de cuadrado redondeado con fondo pastel */}
+                      <Box
+                        sx={{
+                          width: 40,
+                          height: 40,
+                          borderRadius: '10px',
+                          bgcolor: card.chipBg,
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          color: card.color,
+                          flexShrink: 0,
+                        }}
+                      >
+                        {React.cloneElement(card.icon, { sx: { fontSize: '1.2rem' } })}
+                      </Box>
+                    </Box>
+
+                    {/* Fila inferior: número + sufijo */}
+                    <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 1 }}>
+                      {loading ? (
+                        <CircularProgress size={30} sx={{ color: card.color }} />
+                      ) : (
+                        <>
+                          <Typography
+                            variant="h4"
+                            sx={{
+                              fontWeight: 800,
+                              color: '#0f172a',
+                              letterSpacing: '-0.02em',
                               lineHeight: 1,
-                              textShadow: '0 2px 4px rgba(0,0,0,0.2)',
                             }}
                           >
                             {count.toLocaleString('es-VE')}
                           </Typography>
-                        )}
-                        <Typography
-                          variant="subtitle2"
-                          sx={{
-                            fontWeight: 700, 
-                            color: 'white',
-                            textTransform: 'uppercase', 
-                            fontSize: '0.75rem', 
-                            mt: 1,
-                            textShadow: '0 1px 2px rgba(0,0,0,0.2)',
-                          }}
-                        >
-                          {card.title}
-                        </Typography>
-                      </Box>
-                      <Avatar 
-                        sx={{ 
-                          bgcolor: 'rgba(255,255,255,0.25)', 
-                          color: 'white',
-                          backdropFilter: 'blur(10px)',
-                          width: 48,
-                          height: 48,
-                        }}
-                      >
-                        <IconComponent fontSize="medium" />
-                      </Avatar>
-                    </Stack>
-                    <Typography 
-                      variant="caption" 
-                      sx={{ 
-                        display: 'block', 
-                        mt: 1.5, 
-                        color: 'rgba(255,255,255,0.9)', 
-                        fontStyle: 'italic',
-                        fontSize: '0.75rem',
-                      }}
-                    >
-                      {card.description}
-                    </Typography>
+                          <Typography
+                            variant="body2"
+                            sx={{
+                              color: '#8fa6c7',
+                              fontWeight: 500,
+                              fontSize: '0.9rem',
+                            }}
+                          >
+                            casos
+                          </Typography>
+                        </>
+                      )}
+                    </Box>
                   </CardContent>
                 </CardActionArea>
               </Card>

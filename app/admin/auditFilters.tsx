@@ -12,12 +12,16 @@ import { AuditLog } from '@/lib/types/audit';
 import AuditTable from './auditTable';
 
 const ACTIONS = [
-  { value: 'LOGIN', label: 'Login' },
-  { value: 'LOGOUT', label: 'Logout' },
-  { value: 'LOGIN_FAILED', label: 'Login fallido' },
-  { value: 'CREATE', label: 'Crear' },
-  { value: 'UPDATE', label: 'Actualizar' },
-  { value: 'DELETE', label: 'Eliminar' },
+  { value: 'LOGIN', label: 'Inicio de Sesión' },
+  { value: 'LOGOUT', label: 'Cierre de Sesión' },
+  { value: 'LOGIN_FAILED', label: 'Login Fallido' },
+  { value: 'CREATE', label: 'Creación' },
+  { value: 'UPDATE', label: 'Actualización' },
+  { value: 'DELETE', label: 'Eliminación' },
+  { value: 'EXPORT', label: 'Exportación' },
+  { value: 'CAMBIO_CONTRASEÑA', label: 'Cambio de Contraseña' },
+  { value: 'CIERRE_TICKET', label: 'Cierre de Ticket' },     
+  { value: 'REAPERTURA_TICKET', label: 'Reapertura de Ticket' }, 
 ];
 
 export default function AuditFilters() {

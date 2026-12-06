@@ -1,5 +1,7 @@
 "use client";
 import { createContext, ReactNode, useCallback, useContext, useEffect, useState, useMemo } from "react";
+import { logout as apiLogout } from "@/lib/api"; 
+import { useRouter } from "next/navigation";
 
 export interface UserData {
   _id?: string;
@@ -48,6 +50,7 @@ const normalizeRole = (role: string | undefined): string => {
 };
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const router = useRouter();
   const [user, setUser] = useState<UserData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -102,12 +105,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
    
   }, []);
 
-  const logout = useCallback(() => {
-   
-    setUser(null);
-    if (typeof window !== "undefined") {
-      localStorage.removeItem("userData");
-      localStorage.removeItem("token");
+  // ✅ CORREGIDO: sin useRouter, redirige con window.location.href
+  const logout = useCallback(async () => {
+    try {
+      // 1. Llamar al backend MIENTRAS el token aún está en localStorage
+      await apiLogout();
+    } catch (err) {
+      // Si falla (token expirado, red, etc.), igual cerramos sesión
+      console.warn('⚠️ [AuthProvider] Error al notificar logout al backend:', err);
+    } finally {
+      // 2. Limpiar estado y localStorage DESPUÉS de la llamada
+      setUser(null);
+      if (typeof window !== "undefined") {
+        localStorage.removeItem("userData");
+        localStorage.removeItem("token");
+        // 3. Redirigir al login sin depender del router
+        window.location.href = '/';
+      }
     }
   }, []);
 

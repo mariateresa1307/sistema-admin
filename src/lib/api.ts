@@ -106,8 +106,10 @@ export const changePassword = (data: { currentPassword: string; newPassword: str
 
 
 // ENDPOINTS DE AUTENTICACIÓN
-export const logout = () => api.post('/auth/logout');
-
+export const logout = () => {
+  console.log('🚨 [API] logout() fue llamado, token actual:', localStorage.getItem('token') ? '✅ presente' : '❌ AUSENTE');
+  return api.post('/auth/logout');
+};
 // ENDPOINTS DE SERVICIOS
 export const getService = (params?: any) => api.get(`/services`, { params });
 export const createService = (data: any) => api.post('/services', data);
