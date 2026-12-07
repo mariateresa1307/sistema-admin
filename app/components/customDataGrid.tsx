@@ -65,6 +65,9 @@ export default function CustomDataGrid({
     if (isServiciosModule && !options.some(opt => opt.field === 'nodos')) {
       options = [{ field: 'nodos', headerName: 'Nodos' }, ...options];
     }
+      if (!options.some(opt => opt.field === 'ttZoho')) {
+    options.push({ field: 'ttZoho', headerName: 'TT Zoho' });
+  }
     return options;
   }, [columns, isServiciosModule, excludeSearchFields]);
 

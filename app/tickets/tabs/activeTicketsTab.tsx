@@ -70,6 +70,7 @@ const columns: GridColDef[] = [
     },
   },
   { field: "caseNumber", headerName: "Tickets", flex: 1, minWidth: 120 },
+  
   { field: "subject", headerName: "Asunto de Caso", flex: 2, minWidth: 250 },
   {
     field: "operatorResponsable",

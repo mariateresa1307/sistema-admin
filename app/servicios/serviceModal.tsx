@@ -17,7 +17,7 @@ import { PRODUCTO, TIPO_SERVICIO } from "app/utils/constants";
 
 // ✅ 1. CONFIGURACIÓN CENTRALIZADA: ENLACE ahora requiere AMBOS campos también
 const TIPOS_CON_ULTIMA_MILLA = ["METROLAN", "FTTO", "RBS", "DOG", "ENLACE"];
-const TIPOS_CON_PROVEEDOR_COMPARTIDO = ["METROLAN", "FTTO", "ENLACE"];
+const TIPOS_CON_PROVEEDOR_COMPARTIDO = ["METROLAN", "FTTO", "ENLACE", "RBS", "DOG"];
 
 export const FullScreenServiceDialog = ({ isOpen, onClose, title = "Nuevo Servicio", initialData, onSuccess }: any) => {
   const [tipoServicio, setTipoServicio] = React.useState("RBS");
