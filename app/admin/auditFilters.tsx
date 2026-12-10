@@ -1,9 +1,14 @@
 'use client';
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { Typography, Card, CardContent, Grid, TextField, MenuItem, Button,
-  Stack, CircularProgress, Alert, Chip } from '@mui/material';
-import { FilterList as FilterIcon, RestartAlt as ResetIcon, Download as DownloadIcon,
-  Search as SearchIcon } from '@mui/icons-material';
+import {
+  Typography, Card, CardContent, Grid, TextField, MenuItem, Button,
+  Stack, CircularProgress, Alert, Chip, InputAdornment, Box,
+} from '@mui/material';
+import {
+  FilterList as FilterIcon, RestartAlt as ResetIcon, Download as DownloadIcon,
+  Search as SearchIcon, Person as PersonIcon, ConfirmationNumber as TicketIcon,
+  Bolt as BoltIcon,
+} from '@mui/icons-material';
 import { LocalizationProvider, DatePicker } from '@mui/x-date-pickers';
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
 import dayjs, { Dayjs } from 'dayjs';
@@ -20,13 +25,25 @@ const ACTIONS = [
   { value: 'DELETE', label: 'Eliminación' },
   { value: 'EXPORT', label: 'Exportación' },
   { value: 'CAMBIO_CONTRASEÑA', label: 'Cambio de Contraseña' },
-  { value: 'CIERRE_TICKET', label: 'Cierre de Ticket' },     
-  { value: 'REAPERTURA_TICKET', label: 'Reapertura de Ticket' }, 
+  { value: 'CIERRE_TICKET', label: 'Cierre de Ticket' },
+  { value: 'REAPERTURA_TICKET', label: 'Reapertura de Ticket' },
 ];
+
+// ✅ Configuración de iconos por campo (evita repetir InputAdornment)
+const FIELD_ICONS = {
+  userId: <PersonIcon sx={{ color: '#64748b', fontSize: 20 }} />,
+  action: <BoltIcon sx={{ color: '#64748b', fontSize: 20 }} />,
+  ticket: <TicketIcon sx={{ color: '#64748b', fontSize: 20 }} />,
+};
+
+const startAdornment = (icon: React.ReactNode) => (
+  <InputAdornment position="start">{icon}</InputAdornment>
+);
 
 export default function AuditFilters() {
   const [filters, setFilters] = useState({
-    userId: '', action: '', startDate: null as Dayjs | null, endDate: null as Dayjs | null,
+    userId: '', ticket: '', action: '',
+    startDate: null as Dayjs | null, endDate: null as Dayjs | null,
   });
   const [users, setUsers] = useState<any[]>([]);
   const [logs, setLogs] = useState<AuditLog[]>([]);
@@ -48,10 +65,10 @@ export default function AuditFilters() {
     setError(null);
     try {
       const params: any = { page: pagination.page, limit: pagination.limit };
-      
+
       if (filters.userId) params.userId = filters.userId;
       if (filters.action) params.action = filters.action;
-      
+      if (filters.ticket) params.ticket = filters.ticket;
       if (filters.startDate) {
         params.startDate = dayjs(filters.startDate).startOf('day').toISOString();
       }
@@ -59,17 +76,12 @@ export default function AuditFilters() {
         params.endDate = dayjs(filters.endDate).endOf('day').toISOString();
       }
 
-      console.log('📡 [Frontend] Enviando params:', params);
-
       const response = await getAuditLogs(params);
-      
-      console.log('📥 [Frontend] Respuesta:', response.data);
-  
       setLogs(response.data.data || []);
-      setPagination((prev) => ({ 
-        ...prev, 
-        total: response.data.total || 0, 
-        totalPages: response.data.totalPages || 0 
+      setPagination((prev) => ({
+        ...prev,
+        total: response.data.total || 0,
+        totalPages: response.data.totalPages || 0
       }));
     } catch (err) {
       console.error('❌ [Frontend] Error:', err);
@@ -88,16 +100,12 @@ export default function AuditFilters() {
   }, []);
 
   const handleReset = useCallback(() => {
-    setFilters({ userId: '', action: '', startDate: null, endDate: null });
+    setFilters({ userId: '', action: '', ticket: '', startDate: null, endDate: null });
     setPagination((prev) => ({ ...prev, page: 1 }));
   }, []);
 
   const handleRowsPerPageChange = useCallback((newLimit: number) => {
-    setPagination((prev) => ({ 
-      ...prev, 
-      limit: newLimit,
-      page: 1 
-    }));
+    setPagination((prev) => ({ ...prev, limit: newLimit, page: 1 }));
   }, []);
 
   const handlePageChange = useCallback((newPage: number) => {
@@ -109,11 +117,11 @@ export default function AuditFilters() {
       const params: any = {};
       if (filters.userId) params.userId = filters.userId;
       if (filters.action) params.action = filters.action;
+      if (filters.ticket) params.ticket = filters.ticket;
       if (filters.startDate) params.startDate = dayjs(filters.startDate).startOf('day').toISOString();
       if (filters.endDate) params.endDate = dayjs(filters.endDate).endOf('day').toISOString();
 
       const response = await exportAuditExcel(params);
-
       const blob =
         response.data instanceof Blob
           ? response.data
@@ -121,7 +129,6 @@ export default function AuditFilters() {
               type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
             });
 
-      // Descargar
       const url = window.URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
@@ -137,7 +144,7 @@ export default function AuditFilters() {
   }, [filters]);
 
   const hasActiveFilters = useMemo(
-    () => filters.userId || filters.action || filters.startDate || filters.endDate,
+    () => filters.userId || filters.action || filters.ticket || filters.startDate || filters.endDate,
     [filters],
   );
 
@@ -145,6 +152,7 @@ export default function AuditFilters() {
     <LocalizationProvider dateAdapter={AdapterDayjs}>
       <Card elevation={0} sx={{ borderRadius: '16px', border: '1px solid', borderColor: 'divider' }}>
         <CardContent sx={{ p: 3 }}>
+          {/* Header */}
           <Stack direction="row" spacing={1} alignItems="center" mb={2.5}>
             <FilterIcon sx={{ color: '#080769' }} fontSize="small" />
             <Typography variant="subtitle1" sx={{ fontWeight: 700, color: '#080769' }}>
@@ -157,77 +165,137 @@ export default function AuditFilters() {
 
           {error && <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError(null)}>{error}</Alert>}
 
-          <Grid container spacing={2}>
-            <Grid size={{ xs: 12, sm: 3 }}>
-              <TextField
-                select fullWidth size="small" label="Usuario"
-                value={filters.userId}
-                onChange={(e) => handleFilterChange('userId', e.target.value)}
-              >
-                <MenuItem value="">Todos</MenuItem>
-                {users.map((user) => (
-                  <MenuItem key={user._id} value={user._id}>
-                    {user.primerNombre} {user.primerApellido}
-                  </MenuItem>
-                ))}
-              </TextField>
-            </Grid>
-
-            <Grid size={{ xs: 12, sm: 3 }}>
-              <TextField
-                select fullWidth size="small" label="Acción"
-                value={filters.action}
-                onChange={(e) => handleFilterChange('action', e.target.value)}
-              >
-                <MenuItem value="">Todas</MenuItem>
-                {ACTIONS.map((action) => (
-                  <MenuItem key={action.value} value={action.value}>{action.label}</MenuItem>
-                ))}
-              </TextField>
-            </Grid>
-
-            <Grid size={{ xs: 12, sm: 3 }}>
-              <DatePicker
-                label="Fecha de inicio" value={filters.startDate}
-                onChange={(newValue) => handleFilterChange('startDate', newValue)}
-                slotProps={{ textField: { size: 'small', fullWidth: true } }}
-              />
-            </Grid>
-
-            <Grid size={{ xs: 12, sm: 3 }}>
-              <DatePicker
-                label="Fecha final" value={filters.endDate}
-                onChange={(newValue) => handleFilterChange('endDate', newValue)}
-                slotProps={{ textField: { size: 'small', fullWidth: true } }}
-              />
-            </Grid>
-
-            <Grid size={12}>
-              <Stack direction="row" spacing={1}>
-                <Button
-                  variant="contained" onClick={loadLogs} disabled={loading}
-                  startIcon={loading ? <CircularProgress size={16} color="inherit" /> : <SearchIcon />}
-                  sx={{ bgcolor: '#080769', borderRadius: '8px', textTransform: 'none', fontWeight: 600, flex: 1 }}
+          {/* ✅ Contenedor visual de filtros con fondo sutil */}
+          <Box
+            sx={{
+              p: 2.5,
+              bgcolor: '#f8fafc',
+              borderRadius: '12px',
+              border: '1px solid #e2e8f0',
+              mb: 2,
+            }}
+          >
+            {/* Fila 1: Usuario + Acción + Ticket (3 columnas iguales) */}
+            <Grid container spacing={2} sx={{ mb: 2 }}>
+              <Grid size={{ xs: 12, sm: 6, md: 4 }}>
+                <TextField
+                  select fullWidth size="small" label="Usuario"
+                  value={filters.userId}
+                  onChange={(e) => handleFilterChange('userId', e.target.value)}
+                  InputProps={{ startAdornment: startAdornment(FIELD_ICONS.userId) }}
+                  sx={{ bgcolor: '#fff' }}
                 >
-                  Buscar
-                </Button>
-                <Button
-                  variant="outlined" color="inherit" onClick={handleReset}
-                  startIcon={<ResetIcon />}
-                  sx={{ borderRadius: '8px', textTransform: 'none' }}
+                  <MenuItem value="">Todos</MenuItem>
+                  {users.map((user) => (
+                    <MenuItem key={user._id} value={user._id}>
+                      {user.primerNombre} {user.primerApellido}
+                    </MenuItem>
+                  ))}
+                </TextField>
+              </Grid>
+
+              <Grid size={{ xs: 12, sm: 6, md: 4 }}>
+                <TextField
+                  select fullWidth size="small" label="Acción"
+                  value={filters.action}
+                  onChange={(e) => handleFilterChange('action', e.target.value)}
+                  InputProps={{ startAdornment: startAdornment(FIELD_ICONS.action) }}
+                  sx={{ bgcolor: '#fff' }}
                 >
-                  Limpiar
-                </Button>
-                <Button
-                  variant="contained" onClick={handleExport}
-                  startIcon={<DownloadIcon />}
-                  sx={{ bgcolor: '#2e7d32', borderRadius: '8px', textTransform: 'none', fontWeight: 600, '&:hover': { bgcolor: '#1b5e20' } }}
-                >
-                  Descargar Excel
-                </Button>
-              </Stack>
+                  <MenuItem value="">Todas</MenuItem>
+                  {ACTIONS.map((action) => (
+                    <MenuItem key={action.value} value={action.value}>{action.label}</MenuItem>
+                  ))}
+                </TextField>
+              </Grid>
+
+              <Grid size={{ xs: 12, sm: 12, md: 4 }}>
+                <TextField
+                  fullWidth size="small" label="Ticket"
+                  placeholder="Ej: DIST-883705"
+                  value={filters.ticket}
+                  onChange={(e) => handleFilterChange('ticket', e.target.value.toUpperCase())}
+                  InputProps={{
+                    startAdornment: startAdornment(FIELD_ICONS.ticket),
+                    sx: { bgcolor: '#fff', '& input': { fontFamily: 'monospace', fontWeight: 600, letterSpacing: '0.5px' } },
+                  }}
+                />
+              </Grid>
             </Grid>
-          </Grid>
+
+            {/* Fila 2: Fechas + Botones (3 columnas simétricas) */}
+            <Grid container spacing={2} alignItems="center">
+              <Grid size={{ xs: 12, sm: 6, md: 4 }}>
+                <DatePicker
+                  label="Fecha de inicio" value={filters.startDate}
+                  onChange={(newValue) => handleFilterChange('startDate', newValue)}
+                  slotProps={{
+                    textField: {
+                      size: 'small', fullWidth: true,
+                      sx: { bgcolor: '#fff', '& .MuiOutlinedInput-root': { bgcolor: '#fff' } },
+                    },
+                  }}
+                />
+              </Grid>
+
+              <Grid size={{ xs: 12, sm: 6, md: 4 }}>
+                <DatePicker
+                  label="Fecha final" value={filters.endDate}
+                  onChange={(newValue) => handleFilterChange('endDate', newValue)}
+                  slotProps={{
+                    textField: {
+                      size: 'small', fullWidth: true,
+                      sx: { bgcolor: '#fff', '& .MuiOutlinedInput-root': { bgcolor: '#fff' } },
+                    },
+                  }}
+                />
+              </Grid>
+
+              {/* ✅ Botones en su propia columna, alineados a la derecha */}
+              <Grid size={{ xs: 12, md: 4 }}>
+                <Stack
+                  direction="row"
+                  spacing={1}
+                  justifyContent={{ xs: 'stretch', md: 'flex-end' }}
+                  sx={{ width: '100%' }}
+                >
+                  <Button
+                    variant="contained" onClick={loadLogs} disabled={loading}
+                    startIcon={loading ? <CircularProgress size={16} color="inherit" /> : <SearchIcon />}
+                    sx={{
+                      bgcolor: '#080769', borderRadius: '8px', textTransform: 'none',
+                      fontWeight: 600, px: 2, minWidth: 'auto',
+                      '&:hover': { bgcolor: '#0a0980' },
+                    }}
+                  >
+                    Buscar
+                  </Button>
+                  <Button
+                    variant="outlined" color="inherit" onClick={handleReset}
+                    startIcon={<ResetIcon />}
+                    sx={{
+                      borderRadius: '8px', textTransform: 'none', px: 2,
+                      borderColor: '#cbd5e1', color: '#475569',
+                      '&:hover': { borderColor: '#080769', color: '#080769', bgcolor: '#f8fafc' },
+                    }}
+                  >
+                    Limpiar
+                  </Button>
+                  <Button
+                    variant="contained" onClick={handleExport}
+                    startIcon={<DownloadIcon />}
+                    sx={{
+                      bgcolor: '#2e7d32', borderRadius: '8px', textTransform: 'none',
+                      fontWeight: 600, px: 2,
+                      '&:hover': { bgcolor: '#1b5e20' },
+                    }}
+                  >
+                    Excel
+                  </Button>
+                </Stack>
+              </Grid>
+            </Grid>
+          </Box>
 
           <AuditTable
             data={logs}
@@ -236,7 +304,7 @@ export default function AuditFilters() {
             page={pagination.page}
             limit={pagination.limit}
             onPageChange={handlePageChange}
-            onRowsPerPageChange={handleRowsPerPageChange} 
+            onRowsPerPageChange={handleRowsPerPageChange}
           />
         </CardContent>
       </Card>

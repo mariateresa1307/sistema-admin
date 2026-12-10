@@ -7,6 +7,7 @@ import WarningIcon from "@mui/icons-material/Warning";
 import ConfirmationNumberIcon from "@mui/icons-material/ConfirmationNumber";
 import {  getNotifications,  markNotificationAsRead,  markAllNotificationsAsRead,  getUnreadNotificationsCount,} from "@/lib/api";
 import { useRouter } from "next/navigation";
+import { getTicketNumberFromNotification } from 'app/utils/notificationHelpers'; 
 
 const getNotificationIcon = (type: string) => {
    
@@ -38,7 +39,7 @@ export const NotificationBell = () => {
   useEffect(() => {
     fetchUnreadCount();
     fetchNotifications();
-    // ✅ POLLING cada 30 segundos (30000 ms)
+
     const interval = setInterval(() => {
       fetchUnreadCount();
       fetchNotifications();
@@ -70,44 +71,32 @@ export const NotificationBell = () => {
     fetchNotifications().finally(() => setLoading(false));
   };
 
-  //  Usar .filter() para eliminarla de la vista, ya que el backend la borra
-// ✅ NUEVA FUNCIÓN: recibe el objeto completo de la notificación
 const handleNotificationClick = async (notif: any) => {
   try {
     await markNotificationAsRead(notif._id);
-    setNotifications((prev) => prev.map((n) => n._id === notif._id ? { ...n, read: true } : n));
+    setNotifications((prev) =>
+      prev.map((n) => (n._id === notif._id ? { ...n, read: true } : n))
+    );
     setUnreadCount((prev) => Math.max(0, prev - 1));
 
-    // ✅ DECISIÓN SEGÚN EL TIPO
-    switch (notif.type) {
-      case 'login_stale_alert':
-        // Notificación agregada → navegar a la lista de tickets SIN abrir modal
-        setAnchorEl(null);
-        router.push('/tickets');
-        break;
+    const ticketNumber = getTicketNumberFromNotification(notif); 
 
-      case 'ticket_assignment':
-      case 'ticket_auto_assignment':
-      case 'ticket_closure':
-      case 'ticket_delay_alert':
-        // Notificación individual → abrir el ticket específico
-        if (notif.ticketNumber) {
-          setAnchorEl(null);
-          router.push(`/tickets?openTicket=${encodeURIComponent(notif.ticketNumber)}`);
-        }
-        break;
+    if (notif.type === 'login_stale_alert') {
+      setAnchorEl(null);
+      router.push('/tickets');
+      return;
+    }
 
-      default:
-        // Cualquier otro tipo → solo marca como leído, sin navegar
-        break;
+    if (ticketNumber) {
+      setAnchorEl(null);
+      router.push(`/tickets?openTicket=${encodeURIComponent(ticketNumber)}`);
     }
   } catch (error) {
-    console.error("Error al procesar notificación:", error);
+    console.error('❌ Error al procesar notificación:', error);
   }
 };
 
 
-  // ✅ CORREGIDO: Vaciar el array local completamente
 const handleMarkAllAsRead = async () => {
     try {
       await markAllNotificationsAsRead();

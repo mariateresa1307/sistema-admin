@@ -62,48 +62,48 @@ export default function TicketModal({ open, onClose, onSave, ticketToEdit }: Tic
     solucionesCaso: ticketData.solucionesCaso || []
   });
 
- useEffect(() => {
-  if (!open) return;
-  const tipoCliente = ticketForm.form.tipoCliente;
+  useEffect(() => {
+    if (!open) return;
+    const tipoCliente = ticketForm.form.tipoCliente;
 
-  if (!tipoCliente || (Array.isArray(tipoCliente) && tipoCliente.length === 0)) {
-    ticketData.clearServiciosAfectados();
-    return;
-  }
+    if (!tipoCliente || (Array.isArray(tipoCliente) && tipoCliente.length === 0)) {
+      ticketData.clearServiciosAfectados();
+      return;
+    }
 
-  if (ticketData.tipoCliente.length === 0) return;
+    if (ticketData.tipoCliente.length === 0) return;
 
-  const tipoClienteIds = Array.isArray(tipoCliente) ? tipoCliente : [tipoCliente];
+    const tipoClienteIds = Array.isArray(tipoCliente) ? tipoCliente : [tipoCliente];
 
-  // ✅ Verificar si ALGUNO es RESIDENCIAL (en ese caso no cargar servicios)
-  const isResidencial = tipoClienteIds.some(id => {
-    const tc = ticketData.tipoCliente.find(t => t._id === id);
-    return tc?.valor?.toUpperCase() === 'RESIDENCIAL';
-  });
+    // ✅ Verificar si ALGUNO es RESIDENCIAL (en ese caso no cargar servicios)
+    const isResidencial = tipoClienteIds.some(id => {
+      const tc = ticketData.tipoCliente.find(t => t._id === id);
+      return tc?.valor?.toUpperCase() === 'RESIDENCIAL';
+    });
 
-  if (isResidencial) {
-    ticketData.clearServiciosAfectados();
-    return;
-  }
+    if (isResidencial) {
+      ticketData.clearServiciosAfectados();
+      return;
+    }
 
-  // ✅ Filtrar IDs no residenciales y cargar servicios de TODOS juntos
-  const idsValidos = tipoClienteIds.filter(id => {
-    const tc = ticketData.tipoCliente.find(t => t._id === id);
-    return tc?.valor?.toUpperCase() !== 'RESIDENCIAL';
-  });
+    // ✅ Filtrar IDs no residenciales y cargar servicios de TODOS juntos
+    const idsValidos = tipoClienteIds.filter(id => {
+      const tc = ticketData.tipoCliente.find(t => t._id === id);
+      return tc?.valor?.toUpperCase() !== 'RESIDENCIAL';
+    });
 
-  if (idsValidos.length > 0) {
-    ticketData.loadServiciosAfectados(idsValidos); // ✅ Pasa el array completo
-  } else {
-    ticketData.clearServiciosAfectados();
-  }
-}, [
-  open,
-  JSON.stringify(ticketForm.form.tipoCliente),
-  ticketData.tipoCliente.length,
-  ticketData.clearServiciosAfectados,
-  ticketData.loadServiciosAfectados
-]);
+    if (idsValidos.length > 0) {
+      ticketData.loadServiciosAfectados(idsValidos); // ✅ Pasa el array completo
+    } else {
+      ticketData.clearServiciosAfectados();
+    }
+  }, [
+    open,
+    JSON.stringify(ticketForm.form.tipoCliente),
+    ticketData.tipoCliente.length,
+    ticketData.clearServiciosAfectados,
+    ticketData.loadServiciosAfectados
+  ]);
 
   useEffect(() => {
     if (open && !isEditTicket(ticketToEdit)) {
@@ -136,7 +136,7 @@ export default function TicketModal({ open, onClose, onSave, ticketToEdit }: Tic
 
         if (tipoIncidencia) {
           await ticketData.loadCategoriasRed(tipoIncidencia);
-          await ticketData.loadTipoCliente(); 
+          await ticketData.loadTipoCliente();
 
         }
         if (categoria) await ticketData.loadSubcategorias(categoria);
@@ -187,25 +187,31 @@ export default function TicketModal({ open, onClose, onSave, ticketToEdit }: Tic
 
     localidadCargadaRef.current = cacheKey;
     ticketData.loadLocalidades(ciudad);
-  }, [open, ticketForm.isEditMode, ticketForm.form.ciudad,ticketData.ciudadesOptions.length,ticketData.loadLocalidades]);
+  }, [open, ticketForm.isEditMode, ticketForm.form.ciudad, ticketData.ciudadesOptions.length, ticketData.loadLocalidades]);
 
-    useEffect(() => {
+  useEffect(() => {
     if (ticketForm.isEditMode) return;
     if (ticketForm.activeStep > 0 && !ticketForm.preSaved && !isSaving.current) {
       if (!ticketForm.form.tipoIncidencia || !ticketForm.form.asunto?.trim()) return;
 
+
+      const rebuildCaseNumberPrefix = (currentCaseNumber: string, newPrefix: string): string => {
+        const digits = currentCaseNumber?.match(/(\d{6})/)?.[1];
+        if (!digits) return currentCaseNumber; // no hay número, no tocar
+        return `${newPrefix}-${digits}`;
+      };
       const executePreSave = async () => {
         isSaving.current = true;
         try {
           // ✅ PREVENCIÓN: Validar y corregir el número de caso antes de enviar
           let caseNumberToSend = ticketForm.form.numeroTicket;
-          
+
           if (!caseNumberToSend || !/^[A-Z]{4}-\d{6}$/.test(caseNumberToSend)) {
             // Extraer el prefijo si existe (ej: "COMP" de "COMP-"), sino usar "TCKT"
-            const prefix = (caseNumberToSend && caseNumberToSend.includes('-')) 
-              ? caseNumberToSend.split('-')[0].toUpperCase().substring(0, 4) 
+            const prefix = (caseNumberToSend && caseNumberToSend.includes('-'))
+              ? caseNumberToSend.split('-')[0].toUpperCase().substring(0, 4)
               : 'TCKT';
-            
+
             caseNumberToSend = `${prefix}-${Math.floor(100000 + Math.random() * 900000)}`;
             ticketForm.updateField('numeroTicket', caseNumberToSend);
           }
@@ -258,42 +264,69 @@ export default function TicketModal({ open, onClose, onSave, ticketToEdit }: Tic
   ]);
 
 const handleTipoIncidenciaChange = useCallback(async (tipoIncidencia: string) => {
-  // ✅ 1. Limpiar campos dependientes en el formulario PRIMERO
+  const isEditing = ticketForm.isEditMode;
+  const esMulti = ['MASIVA', 'VENTANA', 'MANTENIMIENTO'].some(k =>
+    (tipoIncidencia || '').toUpperCase().includes(k)
+  );
+
   ticketForm.updateField('categoria', '');
   ticketForm.updateField('subcategoria', '');
   ticketForm.updateField('detalle', '');
-  ticketForm.updateField('tipoCliente', []); // ✅ Limpiar a array vacío
+  ticketForm.updateField('tipoCliente', esMulti ? [] : '');
   ticketForm.updateField('serviciosAfectados', []);
 
-  ticketForm.handleTipoIncidenciaChange(tipoIncidencia);
-  
-  // ✅ 2. Limpiar datos del hook
+  if (isEditing) {
+    ticketForm.updateField('tipoIncidencia', tipoIncidencia);
+  } else {
+    ticketForm.handleTipoIncidenciaChange(tipoIncidencia);
+  }
+
   ticketData.clearCategoriaRed();
   ticketData.clearSubcategorias();
   ticketData.clearDetalle();
   ticketData.clearLocalidades();
   ticketData.clearServiciosAfectados();
-  ticketData.clearTipoCliente(); // ✅ Asegurar que se limpie
+  ticketData.clearTipoCliente();
 
   await ticketData.loadTipoCliente();
-
   if (tipoIncidencia) {
     await ticketData.loadCategoriasRed(tipoIncidencia);
   }
 }, [ticketForm, ticketData]);
 
-  const handleCategoriaChange = useCallback(async (categoriaId: string) => {
-    const categoria = ticketData.categoriaRed.find((c) => c._id === categoriaId);
-    if (!categoria) return;
+const handleCategoriaChange = useCallback(async (categoriaId: string) => {
+  const categoria = ticketData.categoriaRed.find((c) => c._id === categoriaId);
+  if (!categoria) return;
+
+  if (ticketForm.isEditMode) {
+    //  1. Cambiar SOLO el prefijo, preservando los 6 dígitos
+    const newPrefix = (categoria.valor || '')
+      .split(/[\s-]+/)[0]
+      .toUpperCase()
+      .substring(0, 4);
+    const rebuilt = rebuildCaseNumberPrefix(ticketForm.form.numeroTicket, newPrefix);
+    ticketForm.updateField('numeroTicket', rebuilt);
+
+    //  2. CRÍTICO (faltaba): guardar la categoría seleccionada
+    ticketForm.updateField('categoria', categoriaId);
+  } else {
+    // Creación: el hook maneja prefijo + número nuevo
     ticketForm.handleCategoriaChange(categoria, ticketForm.form.numeroTicket);
-    ticketData.clearSubcategorias();
-    ticketData.clearDetalle();
-    ticketForm.updateField('causaRaiz', '');
-    ticketForm.updateField('SolucionCaso', '');
-    if (categoriaId) {
-      await ticketData.loadSubcategorias(categoriaId);
-    }
-  }, [ticketForm, ticketData]);
+  }
+
+  // ✅ 3. Limpiar también los VALORES del form (no solo los catálogos)
+  ticketData.clearSubcategorias();
+  ticketData.clearDetalle();
+  ticketForm.updateField('subcategoria', '');   // ← faltaba
+  ticketForm.updateField('detalle', '');        // ← faltaba
+  ticketForm.updateField('causaRaiz', '');
+  ticketForm.updateField('SolucionCaso', '');
+
+  // ✅ 4. Recargar subcategorías de la nueva categoría
+  if (categoriaId) {
+    await ticketData.loadSubcategorias(categoriaId);
+  }
+}, [ticketForm, ticketData]);
 
   const handleSubcategoriaChange = useCallback(async (subcategoriaId: string) => {
     ticketForm.updateField('subcategoria', subcategoriaId);
@@ -302,11 +335,21 @@ const handleTipoIncidenciaChange = useCallback(async (tipoIncidencia: string) =>
       await ticketData.loadDetalle(subcategoriaId);
     }
   }, [ticketForm, ticketData]);
-
 const handleTipoClienteChange = useCallback((tipoClienteId: string | string[]) => {
-  ticketForm.handleTipoClienteChange(tipoClienteId, ticketData.tipoCliente);
-}, [ticketForm.handleTipoClienteChange, ticketData.tipoCliente]);
-  
+  const esMulti = ['MASIVA', 'VENTANA', 'MANTENIMIENTO'].some(k =>
+    (ticketForm.form.tipoIncidencia || '').toUpperCase().includes(k)
+  );
+
+  // ✅ Normalizar: PUNTUAL → string, MASIVA/VENTANA → array
+  const normalized = esMulti
+    ? (Array.isArray(tipoClienteId) ? tipoClienteId : [tipoClienteId])
+    : (Array.isArray(tipoClienteId) ? (tipoClienteId[0] || '') : tipoClienteId);
+
+  ticketForm.updateField('tipoCliente', normalized);
+
+  // El efecto de servicios ya reacciona a form.tipoCliente
+}, [ticketForm]);
+
 
   const handleCiudadChange = useCallback(async (ciudadValue: string) => {
     ticketData.clearLocalidades();
@@ -330,7 +373,7 @@ const handleTipoClienteChange = useCallback((tipoClienteId: string | string[]) =
     if (!ticketForm.preSaved) return;
     try {
       const finalData = ticketForm.prepareFinalData();
-      
+
       // ✅ 1. Primero creamos el payload en una variable
       const payload = mapFormToUpdatePayload(finalData);
 
@@ -338,7 +381,7 @@ const handleTipoClienteChange = useCallback((tipoClienteId: string | string[]) =
       console.log('📤 [TicketModal] Payload exacto enviado al backend:', {
         id: ticketForm.preSaved,
         description: payload.description,
-       
+
       });
 
       // ✅ 3. Finalmente enviamos el payload
@@ -352,7 +395,7 @@ const handleTipoClienteChange = useCallback((tipoClienteId: string | string[]) =
           severity: 'success',
         },
       }));
-      
+
       onSave(finalData);
       ticketForm.resetForm();
       onClose();
@@ -427,37 +470,37 @@ const handleTipoClienteChange = useCallback((tipoClienteId: string | string[]) =
     });
   }, [ticketForm.preSaved, ticketForm.form, ticketForm.prepareFinalData, ticketForm.updateField, onSave, onClose]);
 
-const requestReopenTicket = useCallback(async () => {
-  if (!ticketForm.preSaved) return;
-  
-  setConfirmDialog({
-    open: true, 
-    title: 'Reabrir Ticket', 
-    message: '¿Estás seguro de que deseas reabrir este ticket? Su estado volverá a ACTIVO.', 
-    type: 'info',
-    onConfirm: async () => {
-      setConfirmDialog(prev => ({ ...prev, open: false }));
-      try {
-        const result = await reopenTicket(ticketForm.preSaved!);
-        
-        // ✅ CRUCIAL: Actualizar el estado local del formulario inmediatamente
-        // Esto asegura que isClosed sea false y las validaciones se activen
-        ticketForm.updateField('estatus', 'ACTIVO'); 
-        
-        window.dispatchEvent(new CustomEvent('app-notification', { 
-          detail: { message: 'Ticket reabierto exitosamente', severity: 'success' } 
-        }));
-        
-        onSave(result.data);
-        // No cerramos el modal ni reseteamos el form, solo actualizamos el estado
-      } catch (err: any) {
-        window.dispatchEvent(new CustomEvent('app-notification', { 
-          detail: { message: err.response?.data?.message || 'Error al reabrir', severity: 'error' } 
-        }));
+  const requestReopenTicket = useCallback(async () => {
+    if (!ticketForm.preSaved) return;
+
+    setConfirmDialog({
+      open: true,
+      title: 'Reabrir Ticket',
+      message: '¿Estás seguro de que deseas reabrir este ticket? Su estado volverá a ACTIVO.',
+      type: 'info',
+      onConfirm: async () => {
+        setConfirmDialog(prev => ({ ...prev, open: false }));
+        try {
+          const result = await reopenTicket(ticketForm.preSaved!);
+
+          // ✅ CRUCIAL: Actualizar el estado local del formulario inmediatamente
+          // Esto asegura que isClosed sea false y las validaciones se activen
+          ticketForm.updateField('estatus', 'ACTIVO');
+
+          window.dispatchEvent(new CustomEvent('app-notification', {
+            detail: { message: 'Ticket reabierto exitosamente', severity: 'success' }
+          }));
+
+          onSave(result.data);
+          // No cerramos el modal ni reseteamos el form, solo actualizamos el estado
+        } catch (err: any) {
+          window.dispatchEvent(new CustomEvent('app-notification', {
+            detail: { message: err.response?.data?.message || 'Error al reabrir', severity: 'error' }
+          }));
+        }
       }
-    }
-  });
-}, [ticketForm.preSaved, ticketForm, onSave]);
+    });
+  }, [ticketForm.preSaved, ticketForm, onSave]);
 
   const isAdmin = useMemo(() => {
     if (typeof window === 'undefined') return false;
@@ -495,12 +538,12 @@ const requestReopenTicket = useCallback(async () => {
               form={ticketForm.form}
               tiempos={ticketForm.tiemposCalculados}
               operadores={ticketData.operadores}
-               causasRaiz={ticketData.getCausasRaizPorCategoria(ticketForm.form.categoria)} 
+              causasRaiz={ticketData.getCausasRaizPorCategoria(ticketForm.form.categoria)}
               solucionesCaso={ticketData.solucionesCaso}
               grupoDestino={ticketData.grupoDestino || []}
               onFieldChange={ticketForm.updateField}
               onCausaRaizChange={handleCausaRaizChange}
-              
+
             />
           )}
 
@@ -533,4 +576,10 @@ const requestReopenTicket = useCallback(async () => {
       />
     </>
   );
+}
+
+function rebuildCaseNumberPrefix(numeroTicket: string, newPrefix: string): string {
+  const digits = numeroTicket?.match(/(\d{6})/)?.[1];
+  if (!digits || !newPrefix?.trim()) return numeroTicket;
+  return `${newPrefix.trim().toUpperCase()}-${digits}`;
 }

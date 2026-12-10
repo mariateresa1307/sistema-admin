@@ -1,5 +1,5 @@
 "use client";
-import React, { useState, useCallback, useMemo, useEffect, Suspense } from "react"; // ✅ useEffect debe estar aquí
+import React, { useState, useCallback, useMemo, useEffect, Suspense } from "react"; 
 import { useSearchParams,useRouter } from "next/navigation";
 import { ContainerBox } from "../components/containerBox";
 import { MetricsCarousel } from "./metricsCarousel";
@@ -96,47 +96,57 @@ function HomePageContent() {
     }
   }, []);
 
-  useEffect(() => {
-    if (!openTicketNumber) return;
+useEffect(() => {
+  if (!openTicketNumber) return;
 
-    const autoOpenTicket = async () => {
-      try {
-        console.log(`🔔 [HomePage] Abriendo ticket desde notificación: ${openTicketNumber}`);
-        
-        // Buscar el ticket por su número de caso
-        const response = await getTickets({ 
-          page: 1, 
-          limit: 1, 
-          caseNumber: openTicketNumber 
-        });
-        
-        const ticket = response.data?.data?.[0];
+  let cancelled = false;
 
-        if (ticket) {
-          // ✅ Abrir el modal con ese ticket
-          setSelectedTicket(ticket as TicketRecord);
-          setIsDetailOpen(true);
-          
-          // ✅ Cambiar a la pestaña correcta según el estado del ticket
-          if (ticket.status === TICKET_STATUS.CERRADO) {
-            setActiveTab(2); // Pestaña "Tickets Cerrados"
-          } else {
-            setActiveTab(0); // Pestaña "Activos y En Gestión"
-          }
+  const autoOpenTicket = async () => {
+    try {
+      console.log(`🔔 [HomePage] Abriendo ticket desde notificación: ${openTicketNumber}`);
 
-          // ✅ Limpiar el query param para que no se reabra al recargar
-          window.history.replaceState({}, "", "/tickets");
-          console.log(`✅ [HomePage] Ticket ${openTicketNumber} abierto en modal`);
-        } else {
-          console.warn(`⚠️ [HomePage] Ticket ${openTicketNumber} no encontrado`);
-        }
-      } catch (error) {
-        console.error("❌ [HomePage] Error al abrir ticket desde notificación:", error);
+      const response = await getTickets({
+        page: 1,
+        limit: 1,
+        caseNumber: openTicketNumber,
+      });
+
+      if (cancelled) return;
+
+      const ticket = response?.data?.data?.[0] || response?.data?.[0];
+
+      if (ticket) {
+        setSelectedTicket(ticket as TicketRecord);
+        setIsDetailOpen(true);
+
+        const targetTab = ticket.status === TICKET_STATUS.CERRADO ? 2 : 0;
+        setActiveTab(targetTab);
+
+        console.log(`✅ [HomePage] Ticket abierto en pestaña ${targetTab}`);
+      } else {
+        console.warn(`⚠️ [HomePage] Ticket no encontrado: ${openTicketNumber}`);
       }
-    };
+    } catch (error) {
+      console.error('❌ [HomePage] Error al abrir ticket:', error);
+    } finally {
 
-    autoOpenTicket();
-  }, [openTicketNumber]);
+      if (!cancelled) {
+        const params = new URLSearchParams(window.location.search);
+        params.delete('openTicket');
+        const newUrl = params.toString()
+          ? `${window.location.pathname}?${params.toString()}`
+          : window.location.pathname;
+        window.history.replaceState({}, '', newUrl);
+      }
+    }
+  };
+
+  autoOpenTicket();
+
+  return () => {
+    cancelled = true;
+  };
+}, [openTicketNumber]);
 
   return (
     <ContainerBox title="Administración de Incidencias y actividades" subtitle="Monitorización en tiempo real de operaciones.">
