@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import {
   Modal, Paper, Box, Typography, Tabs, Tab, IconButton,
   Chip, Table, TableBody, TableCell, TableContainer,
-  TableHead, TableRow, Button, alpha,
+  TableHead, TableRow, Button, alpha, Tooltip
 } from '@mui/material';
 import {
   People, Close, Category, ConfirmationNumber,
@@ -22,6 +22,15 @@ export interface TicketDetalle {
   tipoCliente: string;
   status: string;
   escaladoPor: string;
+  tiempoAsignadoOperador: number;
+  tiempoTotalAsignado: number;
+  historialAsignaciones: Array<{
+    operador: string;
+    desde: string;
+    hasta: string;
+    duracion: number;
+    duracionFormateada: string;
+  }>;
   horaInicioFalla: string;
   horaCierre: string;
   duracion: string;
@@ -77,6 +86,12 @@ const getMedioIcon = (medio: string) => {
   if (key === 'WHATSAPP' || key === 'CHAT') return <Message sx={{ fontSize: 13 }} />;
   if (key === 'PRESENCIAL' || key === 'EN_PERSONA') return <LocationOn sx={{ fontSize: 13 }} />;
   return <HelpOutline sx={{ fontSize: 13 }} />;
+};
+const formatMinutos = (minutos: number): string => {
+  if (!minutos || minutos === 0) return '0m';
+  const h = Math.floor(minutos / 60);
+  const m = minutos % 60;
+  return h > 0 ? `${h}h ${m}m` : `${m}m`;
 };
 
 // ==========================================
@@ -148,6 +163,7 @@ export const ModalDetailReport = ({ open, onClose, operatorName, ticketsDetalle 
               <TableCell sx={{ bgcolor: '#f1f5f9', fontWeight: 700 }}>Tipo / Cliente</TableCell>
               <TableCell sx={{ bgcolor: '#f1f5f9', fontWeight: 700, minWidth: 100 }}>Estado</TableCell>
               <TableCell sx={{ bgcolor: '#f1f5f9', fontWeight: 700, minWidth: 110 }}>Escalado</TableCell>
+              <TableCell sx={{ bgcolor: '#f1f5f9', fontWeight: 700, minWidth: 100 }}>Tiempo Asig.</TableCell>
               <TableCell sx={{ bgcolor: '#f1f5f9', fontWeight: 700, minWidth: 150 }}>Inicio</TableCell>
               {mostrarCierre && (
                 <TableCell sx={{ bgcolor: '#f1f5f9', fontWeight: 700, minWidth: 150 }}>Cierre</TableCell>
@@ -205,6 +221,44 @@ export const ModalDetailReport = ({ open, onClose, operatorName, ticketsDetalle 
                     ) : (
                       <Typography sx={{ fontSize: '0.7rem', color: '#cbd5e1' }}>—</Typography>
                     )}
+                  </TableCell>
+                  {/* ✅ COLUMNA: Tiempo Asignado con tooltip de historial */}
+                  <TableCell>
+                    <Tooltip
+                      title={
+                        <Box sx={{ p: 1 }}>
+                          <Typography variant="caption" sx={{ fontWeight: 700, display: 'block', mb: 0.5 }}>
+                            Historial de Asignaciones:
+                          </Typography>
+                          {ticket.historialAsignaciones?.length > 0 ? (
+                            ticket.historialAsignaciones.map((h, idx) => (
+                              <Typography key={idx} variant="caption" sx={{ display: 'block', fontSize: '0.7rem' }}>
+                                • {h.operador}: {h.duracionFormateada}
+                              </Typography>
+                            ))
+                          ) : (
+                            <Typography variant="caption" sx={{ fontSize: '0.7rem' }}>
+                              Sin historial
+                            </Typography>
+                          )}
+                          <Typography variant="caption" sx={{ display: 'block', mt: 0.5, fontWeight: 700 }}>
+                            Total: {formatMinutos(ticket.tiempoTotalAsignado)}
+                          </Typography>
+                        </Box>
+                      }
+                      arrow
+                    >
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, cursor: 'help' }}>
+                        <Typography sx={{ fontSize: '0.75rem', color: '#475569', fontWeight: 600 }}>
+                          {formatMinutos(ticket.tiempoAsignadoOperador)}
+                        </Typography>
+                        {ticket.historialAsignaciones?.length > 1 && (
+                          <Typography sx={{ fontSize: '0.6rem', color: '#94a3b8' }}>
+                            ({ticket.historialAsignaciones.length} ops)
+                          </Typography>
+                        )}
+                      </Box>
+                    </Tooltip>
                   </TableCell>
                   <TableCell>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
