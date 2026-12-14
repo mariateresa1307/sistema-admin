@@ -1,15 +1,17 @@
 "use client";
 import React, { useState, useEffect } from "react";
-import {  Badge,  IconButton,  Popover,  List,  Typography,  Box,  Button,  Divider,  ListItemButton,  ListItemIcon,} from "@mui/material";
+import { Badge, IconButton, Popover, List, Typography, Box, Button, Divider, ListItemButton, ListItemIcon, } from "@mui/material";
 import NotificationsIcon from "@mui/icons-material/Notifications";
+import PauseIcon from "@mui/icons-material/Pause";
+import PlayArrowIcon from "@mui/icons-material/PlayArrow";
 import AssignmentIcon from "@mui/icons-material/Assignment";
 import WarningIcon from "@mui/icons-material/Warning";
 import ConfirmationNumberIcon from "@mui/icons-material/ConfirmationNumber";
-import {  getNotifications,  markNotificationAsRead,  markAllNotificationsAsRead,  getUnreadNotificationsCount,} from "@/lib/api";
+import { getNotifications, markNotificationAsRead, markAllNotificationsAsRead, getUnreadNotificationsCount, } from "@/lib/api";
 import { useRouter } from "next/navigation";
 
 const getNotificationIcon = (type: string) => {
-   
+
   switch (type) {
     case 'ticket_auto_assignment':
       return <AssignmentIcon sx={{ color: '#1976d2' }} />;
@@ -25,11 +27,15 @@ const getNotificationIcon = (type: string) => {
       return <AssignmentIcon sx={{ color: '#1976d2' }} />;
     default:
       return <NotificationsIcon sx={{ color: '#64748b' }} />;
+    case 'ticket_hold':
+      return <PauseIcon sx={{ color: '#f57c00' }} />;
+    case 'ticket_resume': 
+    return <PlayArrowIcon sx={{ color: '#2e7d32' }} />;
   }
 };
 
 export const NotificationBell = () => {
-  const router = useRouter(); 
+  const router = useRouter();
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
   const [notifications, setNotifications] = useState<any[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -71,44 +77,44 @@ export const NotificationBell = () => {
   };
 
   //  Usar .filter() para eliminarla de la vista, ya que el backend la borra
-// ✅ NUEVA FUNCIÓN: recibe el objeto completo de la notificación
-const handleNotificationClick = async (notif: any) => {
-  try {
-    await markNotificationAsRead(notif._id);
-    setNotifications((prev) => prev.map((n) => n._id === notif._id ? { ...n, read: true } : n));
-    setUnreadCount((prev) => Math.max(0, prev - 1));
+  // ✅ NUEVA FUNCIÓN: recibe el objeto completo de la notificación
+  const handleNotificationClick = async (notif: any) => {
+    try {
+      await markNotificationAsRead(notif._id);
+      setNotifications((prev) => prev.map((n) => n._id === notif._id ? { ...n, read: true } : n));
+      setUnreadCount((prev) => Math.max(0, prev - 1));
 
-    // ✅ DECISIÓN SEGÚN EL TIPO
-    switch (notif.type) {
-      case 'login_stale_alert':
-        // Notificación agregada → navegar a la lista de tickets SIN abrir modal
-        setAnchorEl(null);
-        router.push('/tickets');
-        break;
-
-      case 'ticket_assignment':
-      case 'ticket_auto_assignment':
-      case 'ticket_closure':
-      case 'ticket_delay_alert':
-        // Notificación individual → abrir el ticket específico
-        if (notif.ticketNumber) {
+      // ✅ DECISIÓN SEGÚN EL TIPO
+      switch (notif.type) {
+        case 'login_stale_alert':
+          // Notificación agregada → navegar a la lista de tickets SIN abrir modal
           setAnchorEl(null);
-          router.push(`/tickets?openTicket=${encodeURIComponent(notif.ticketNumber)}`);
-        }
-        break;
+          router.push('/tickets');
+          break;
 
-      default:
-        // Cualquier otro tipo → solo marca como leído, sin navegar
-        break;
+        case 'ticket_assignment':
+        case 'ticket_auto_assignment':
+        case 'ticket_closure':
+        case 'ticket_delay_alert':
+          // Notificación individual → abrir el ticket específico
+          if (notif.ticketNumber) {
+            setAnchorEl(null);
+            router.push(`/tickets?openTicket=${encodeURIComponent(notif.ticketNumber)}`);
+          }
+          break;
+
+        default:
+          // Cualquier otro tipo → solo marca como leído, sin navegar
+          break;
+      }
+    } catch (error) {
+      console.error("Error al procesar notificación:", error);
     }
-  } catch (error) {
-    console.error("Error al procesar notificación:", error);
-  }
-};
+  };
 
 
   // ✅ CORREGIDO: Vaciar el array local completamente
-const handleMarkAllAsRead = async () => {
+  const handleMarkAllAsRead = async () => {
     try {
       await markAllNotificationsAsRead();
       setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));

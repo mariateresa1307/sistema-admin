@@ -13,6 +13,8 @@ import { TicketStep1 } from '../components/ticketStep1';
 import { TicketStep2 } from '../components/ticketStep2';
 import { TicketActions } from '../components/ticketActions';
 import { ConfirmDialog } from '../components/confirmDialog';
+import { HoldReasonDialog } from './hooks/holdReasonDialog';
+
 
 const modalStyle = {
   position: 'absolute' as const,
@@ -62,48 +64,48 @@ export default function TicketModal({ open, onClose, onSave, ticketToEdit }: Tic
     solucionesCaso: ticketData.solucionesCaso || []
   });
 
- useEffect(() => {
-  if (!open) return;
-  const tipoCliente = ticketForm.form.tipoCliente;
+  useEffect(() => {
+    if (!open) return;
+    const tipoCliente = ticketForm.form.tipoCliente;
 
-  if (!tipoCliente || (Array.isArray(tipoCliente) && tipoCliente.length === 0)) {
-    ticketData.clearServiciosAfectados();
-    return;
-  }
+    if (!tipoCliente || (Array.isArray(tipoCliente) && tipoCliente.length === 0)) {
+      ticketData.clearServiciosAfectados();
+      return;
+    }
 
-  if (ticketData.tipoCliente.length === 0) return;
+    if (ticketData.tipoCliente.length === 0) return;
 
-  const tipoClienteIds = Array.isArray(tipoCliente) ? tipoCliente : [tipoCliente];
+    const tipoClienteIds = Array.isArray(tipoCliente) ? tipoCliente : [tipoCliente];
 
-  // ✅ Verificar si ALGUNO es RESIDENCIAL (en ese caso no cargar servicios)
-  const isResidencial = tipoClienteIds.some(id => {
-    const tc = ticketData.tipoCliente.find(t => t._id === id);
-    return tc?.valor?.toUpperCase() === 'RESIDENCIAL';
-  });
+    // ✅ Verificar si ALGUNO es RESIDENCIAL (en ese caso no cargar servicios)
+    const isResidencial = tipoClienteIds.some(id => {
+      const tc = ticketData.tipoCliente.find(t => t._id === id);
+      return tc?.valor?.toUpperCase() === 'RESIDENCIAL';
+    });
 
-  if (isResidencial) {
-    ticketData.clearServiciosAfectados();
-    return;
-  }
+    if (isResidencial) {
+      ticketData.clearServiciosAfectados();
+      return;
+    }
 
-  // ✅ Filtrar IDs no residenciales y cargar servicios de TODOS juntos
-  const idsValidos = tipoClienteIds.filter(id => {
-    const tc = ticketData.tipoCliente.find(t => t._id === id);
-    return tc?.valor?.toUpperCase() !== 'RESIDENCIAL';
-  });
+    // ✅ Filtrar IDs no residenciales y cargar servicios de TODOS juntos
+    const idsValidos = tipoClienteIds.filter(id => {
+      const tc = ticketData.tipoCliente.find(t => t._id === id);
+      return tc?.valor?.toUpperCase() !== 'RESIDENCIAL';
+    });
 
-  if (idsValidos.length > 0) {
-    ticketData.loadServiciosAfectados(idsValidos); // ✅ Pasa el array completo
-  } else {
-    ticketData.clearServiciosAfectados();
-  }
-}, [
-  open,
-  JSON.stringify(ticketForm.form.tipoCliente),
-  ticketData.tipoCliente.length,
-  ticketData.clearServiciosAfectados,
-  ticketData.loadServiciosAfectados
-]);
+    if (idsValidos.length > 0) {
+      ticketData.loadServiciosAfectados(idsValidos); // ✅ Pasa el array completo
+    } else {
+      ticketData.clearServiciosAfectados();
+    }
+  }, [
+    open,
+    JSON.stringify(ticketForm.form.tipoCliente),
+    ticketData.tipoCliente.length,
+    ticketData.clearServiciosAfectados,
+    ticketData.loadServiciosAfectados
+  ]);
 
   useEffect(() => {
     if (open && !isEditTicket(ticketToEdit)) {
@@ -136,7 +138,7 @@ export default function TicketModal({ open, onClose, onSave, ticketToEdit }: Tic
 
         if (tipoIncidencia) {
           await ticketData.loadCategoriasRed(tipoIncidencia);
-          await ticketData.loadTipoCliente(); 
+          await ticketData.loadTipoCliente();
 
         }
         if (categoria) await ticketData.loadSubcategorias(categoria);
@@ -187,9 +189,9 @@ export default function TicketModal({ open, onClose, onSave, ticketToEdit }: Tic
 
     localidadCargadaRef.current = cacheKey;
     ticketData.loadLocalidades(ciudad);
-  }, [open, ticketForm.isEditMode, ticketForm.form.ciudad,ticketData.ciudadesOptions.length,ticketData.loadLocalidades]);
+  }, [open, ticketForm.isEditMode, ticketForm.form.ciudad, ticketData.ciudadesOptions.length, ticketData.loadLocalidades]);
 
-    useEffect(() => {
+  useEffect(() => {
     if (ticketForm.isEditMode) return;
     if (ticketForm.activeStep > 0 && !ticketForm.preSaved && !isSaving.current) {
       if (!ticketForm.form.tipoIncidencia || !ticketForm.form.asunto?.trim()) return;
@@ -199,13 +201,13 @@ export default function TicketModal({ open, onClose, onSave, ticketToEdit }: Tic
         try {
           // ✅ PREVENCIÓN: Validar y corregir el número de caso antes de enviar
           let caseNumberToSend = ticketForm.form.numeroTicket;
-          
+
           if (!caseNumberToSend || !/^[A-Z]{4}-\d{6}$/.test(caseNumberToSend)) {
             // Extraer el prefijo si existe (ej: "COMP" de "COMP-"), sino usar "TCKT"
-            const prefix = (caseNumberToSend && caseNumberToSend.includes('-')) 
-              ? caseNumberToSend.split('-')[0].toUpperCase().substring(0, 4) 
+            const prefix = (caseNumberToSend && caseNumberToSend.includes('-'))
+              ? caseNumberToSend.split('-')[0].toUpperCase().substring(0, 4)
               : 'TCKT';
-            
+
             caseNumberToSend = `${prefix}-${Math.floor(100000 + Math.random() * 900000)}`;
             ticketForm.updateField('numeroTicket', caseNumberToSend);
           }
@@ -257,30 +259,30 @@ export default function TicketModal({ open, onClose, onSave, ticketToEdit }: Tic
     ticketForm.form.asunto
   ]);
 
-const handleTipoIncidenciaChange = useCallback(async (tipoIncidencia: string) => {
-  // ✅ 1. Limpiar campos dependientes en el formulario PRIMERO
-  ticketForm.updateField('categoria', '');
-  ticketForm.updateField('subcategoria', '');
-  ticketForm.updateField('detalle', '');
-  ticketForm.updateField('tipoCliente', []); // ✅ Limpiar a array vacío
-  ticketForm.updateField('serviciosAfectados', []);
+  const handleTipoIncidenciaChange = useCallback(async (tipoIncidencia: string) => {
+    // ✅ 1. Limpiar campos dependientes en el formulario PRIMERO
+    ticketForm.updateField('categoria', '');
+    ticketForm.updateField('subcategoria', '');
+    ticketForm.updateField('detalle', '');
+    ticketForm.updateField('tipoCliente', []); // ✅ Limpiar a array vacío
+    ticketForm.updateField('serviciosAfectados', []);
 
-  ticketForm.handleTipoIncidenciaChange(tipoIncidencia);
-  
-  // ✅ 2. Limpiar datos del hook
-  ticketData.clearCategoriaRed();
-  ticketData.clearSubcategorias();
-  ticketData.clearDetalle();
-  ticketData.clearLocalidades();
-  ticketData.clearServiciosAfectados();
-  ticketData.clearTipoCliente(); // ✅ Asegurar que se limpie
+    ticketForm.handleTipoIncidenciaChange(tipoIncidencia);
 
-  await ticketData.loadTipoCliente();
+    // ✅ 2. Limpiar datos del hook
+    ticketData.clearCategoriaRed();
+    ticketData.clearSubcategorias();
+    ticketData.clearDetalle();
+    ticketData.clearLocalidades();
+    ticketData.clearServiciosAfectados();
+    ticketData.clearTipoCliente(); // ✅ Asegurar que se limpie
 
-  if (tipoIncidencia) {
-    await ticketData.loadCategoriasRed(tipoIncidencia);
-  }
-}, [ticketForm, ticketData]);
+    await ticketData.loadTipoCliente();
+
+    if (tipoIncidencia) {
+      await ticketData.loadCategoriasRed(tipoIncidencia);
+    }
+  }, [ticketForm, ticketData]);
 
   const handleCategoriaChange = useCallback(async (categoriaId: string) => {
     const categoria = ticketData.categoriaRed.find((c) => c._id === categoriaId);
@@ -303,10 +305,10 @@ const handleTipoIncidenciaChange = useCallback(async (tipoIncidencia: string) =>
     }
   }, [ticketForm, ticketData]);
 
-const handleTipoClienteChange = useCallback((tipoClienteId: string | string[]) => {
-  ticketForm.handleTipoClienteChange(tipoClienteId, ticketData.tipoCliente);
-}, [ticketForm.handleTipoClienteChange, ticketData.tipoCliente]);
-  
+  const handleTipoClienteChange = useCallback((tipoClienteId: string | string[]) => {
+    ticketForm.handleTipoClienteChange(tipoClienteId, ticketData.tipoCliente);
+  }, [ticketForm.handleTipoClienteChange, ticketData.tipoCliente]);
+
 
   const handleCiudadChange = useCallback(async (ciudadValue: string) => {
     ticketData.clearLocalidades();
@@ -330,7 +332,7 @@ const handleTipoClienteChange = useCallback((tipoClienteId: string | string[]) =
     if (!ticketForm.preSaved) return;
     try {
       const finalData = ticketForm.prepareFinalData();
-      
+
       // ✅ 1. Primero creamos el payload en una variable
       const payload = mapFormToUpdatePayload(finalData);
 
@@ -338,7 +340,7 @@ const handleTipoClienteChange = useCallback((tipoClienteId: string | string[]) =
       console.log('📤 [TicketModal] Payload exacto enviado al backend:', {
         id: ticketForm.preSaved,
         description: payload.description,
-       
+
       });
 
       // ✅ 3. Finalmente enviamos el payload
@@ -352,7 +354,7 @@ const handleTipoClienteChange = useCallback((tipoClienteId: string | string[]) =
           severity: 'success',
         },
       }));
-      
+
       onSave(finalData);
       ticketForm.resetForm();
       onClose();
@@ -427,37 +429,37 @@ const handleTipoClienteChange = useCallback((tipoClienteId: string | string[]) =
     });
   }, [ticketForm.preSaved, ticketForm.form, ticketForm.prepareFinalData, ticketForm.updateField, onSave, onClose]);
 
-const requestReopenTicket = useCallback(async () => {
-  if (!ticketForm.preSaved) return;
-  
-  setConfirmDialog({
-    open: true, 
-    title: 'Reabrir Ticket', 
-    message: '¿Estás seguro de que deseas reabrir este ticket? Su estado volverá a ACTIVO.', 
-    type: 'info',
-    onConfirm: async () => {
-      setConfirmDialog(prev => ({ ...prev, open: false }));
-      try {
-        const result = await reopenTicket(ticketForm.preSaved!);
-        
-        // ✅ CRUCIAL: Actualizar el estado local del formulario inmediatamente
-        // Esto asegura que isClosed sea false y las validaciones se activen
-        ticketForm.updateField('estatus', 'ACTIVO'); 
-        
-        window.dispatchEvent(new CustomEvent('app-notification', { 
-          detail: { message: 'Ticket reabierto exitosamente', severity: 'success' } 
-        }));
-        
-        onSave(result.data);
-        // No cerramos el modal ni reseteamos el form, solo actualizamos el estado
-      } catch (err: any) {
-        window.dispatchEvent(new CustomEvent('app-notification', { 
-          detail: { message: err.response?.data?.message || 'Error al reabrir', severity: 'error' } 
-        }));
+  const requestReopenTicket = useCallback(async () => {
+    if (!ticketForm.preSaved) return;
+
+    setConfirmDialog({
+      open: true,
+      title: 'Reabrir Ticket',
+      message: '¿Estás seguro de que deseas reabrir este ticket? Su estado volverá a ACTIVO.',
+      type: 'info',
+      onConfirm: async () => {
+        setConfirmDialog(prev => ({ ...prev, open: false }));
+        try {
+          const result = await reopenTicket(ticketForm.preSaved!);
+
+          // ✅ CRUCIAL: Actualizar el estado local del formulario inmediatamente
+          // Esto asegura que isClosed sea false y las validaciones se activen
+          ticketForm.updateField('estatus', 'ACTIVO');
+
+          window.dispatchEvent(new CustomEvent('app-notification', {
+            detail: { message: 'Ticket reabierto exitosamente', severity: 'success' }
+          }));
+
+          onSave(result.data);
+          // No cerramos el modal ni reseteamos el form, solo actualizamos el estado
+        } catch (err: any) {
+          window.dispatchEvent(new CustomEvent('app-notification', {
+            detail: { message: err.response?.data?.message || 'Error al reabrir', severity: 'error' }
+          }));
+        }
       }
-    }
-  });
-}, [ticketForm.preSaved, ticketForm, onSave]);
+    });
+  }, [ticketForm.preSaved, ticketForm, onSave]);
 
   const isAdmin = useMemo(() => {
     if (typeof window === 'undefined') return false;
@@ -468,6 +470,67 @@ const requestReopenTicket = useCallback(async () => {
       return false;
     }
   }, []);
+
+  // ✅ NUEVO: Handlers para Hold/Resume
+  const [holdDialog, setHoldDialog] = useState({ open: false, reason: '' });
+  const [holdLoading, setHoldLoading] = useState(false);
+
+  const requestHoldTicket = useCallback(() => {
+    if (!ticketForm.preSaved) return;
+    setHoldDialog({ open: true, reason: '' });  // ✅ Abre el modal directamente
+  }, [ticketForm.preSaved]);
+
+
+  const confirmHoldTicket = useCallback(async () => {
+    if (!holdDialog.reason.trim()) return;
+
+    setHoldLoading(true);
+    try {
+      const { holdTicket } = await import('@/lib/api');
+      await holdTicket(ticketForm.preSaved!, holdDialog.reason.trim());
+
+      ticketForm.updateField('estatus', TICKET_STATUS.HOLD);
+      window.dispatchEvent(new CustomEvent('app-notification', {
+        detail: { message: 'Ticket pausado exitosamente', severity: 'success' },
+      }));
+      setHoldDialog({ open: false, reason: '' });
+      onSave(ticketForm.prepareFinalData());
+    } catch (err: any) {
+      window.dispatchEvent(new CustomEvent('app-notification', {
+        detail: { message: err?.response?.data?.message || 'Error al pausar ticket', severity: 'error' },
+      }));
+    } finally {
+      setHoldLoading(false);
+    }
+  }, [holdDialog.reason, ticketForm.preSaved, onSave]);
+
+  const requestResumeTicket = useCallback(() => {
+    if (!ticketForm.preSaved) return;
+
+    setConfirmDialog({
+      open: true,
+      title: 'Reanudar Ticket',
+      message: '¿Estás seguro de reanudar este ticket? El conteo de tiempo continuará.',
+      type: 'info',
+      onConfirm: async () => {
+        setConfirmDialog(prev => ({ ...prev, open: false }));
+        try {
+          const { resumeTicket } = await import('@/lib/api');
+          const result = await resumeTicket(ticketForm.preSaved!);
+
+          ticketForm.updateField('estatus', TICKET_STATUS.ACTIVO);
+          window.dispatchEvent(new CustomEvent('app-notification', {
+            detail: { message: 'Ticket reanudado exitosamente', severity: 'success' },
+          }));
+          onSave(result.data);
+        } catch (err: any) {
+          window.dispatchEvent(new CustomEvent('app-notification', {
+            detail: { message: err?.response?.data?.message || 'Error al reanudar', severity: 'error' },
+          }));
+        }
+      },
+    });
+  }, [ticketForm.preSaved, onSave]);
 
   return (
     <>
@@ -495,12 +558,12 @@ const requestReopenTicket = useCallback(async () => {
               form={ticketForm.form}
               tiempos={ticketForm.tiemposCalculados}
               operadores={ticketData.operadores}
-               causasRaiz={ticketData.getCausasRaizPorCategoria(ticketForm.form.categoria)} 
+              causasRaiz={ticketData.getCausasRaizPorCategoria(ticketForm.form.categoria)}
               solucionesCaso={ticketData.solucionesCaso}
               grupoDestino={ticketData.grupoDestino || []}
               onFieldChange={ticketForm.updateField}
               onCausaRaizChange={handleCausaRaizChange}
-              
+
             />
           )}
 
@@ -514,6 +577,8 @@ const requestReopenTicket = useCallback(async () => {
             onSave={handleFullSave}
             onCloseTicket={requestCloseTicket}
             onReopenTicket={requestReopenTicket}
+            onHoldTicket={requestHoldTicket}
+            onResumeTicket={requestResumeTicket}
             isEditMode={ticketForm.isEditMode}
             ticketStatus={ticketForm.form.estatus}
             isAdmin={isAdmin}
@@ -531,6 +596,16 @@ const requestReopenTicket = useCallback(async () => {
         confirmText={confirmDialog.type === 'warning' ? 'Sí, guardar y cerrar' : 'Sí, reabrir'}
         cancelText="Cancelar"
       />
+      <HoldReasonDialog
+        open={holdDialog.open}
+        reason={holdDialog.reason}
+        onReasonChange={(reason) => setHoldDialog(prev => ({ ...prev, reason }))}
+        onConfirm={confirmHoldTicket}
+        onCancel={() => setHoldDialog({ open: false, reason: '' })}
+        loading={holdLoading}
+      />
     </>
+
+
   );
 }

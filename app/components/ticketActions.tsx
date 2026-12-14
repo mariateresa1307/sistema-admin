@@ -1,10 +1,12 @@
 'use client';
 import React from 'react';
-import { Box, Button } from '@mui/material';
+import { Box, Button, Stack } from '@mui/material';
 import SaveIcon from '@mui/icons-material/Save';
 import ReplayIcon from '@mui/icons-material/Replay';
 import CloseIcon from '@mui/icons-material/Close';
 import ExitToAppIcon from '@mui/icons-material/ExitToApp';
+import PauseIcon from '@mui/icons-material/Pause';
+import PlayArrowIcon from '@mui/icons-material/PlayArrow';
 
 const corporateFont = 'Calibri, Arial, sans-serif';
 
@@ -18,6 +20,8 @@ interface TicketActionsProps {
   onSave: () => void;
   onCloseTicket?: () => void;
   onReopenTicket?: () => void;
+  onHoldTicket?: () => void;     
+  onResumeTicket?: () => void;
   isEditMode?: boolean;
   ticketStatus?: string;
   isAdmin?: boolean;
@@ -33,15 +37,18 @@ export const TicketActions = ({
   onSave,
   onCloseTicket,
   onReopenTicket,
+  onHoldTicket,
+  onResumeTicket,
   isEditMode = false,
   ticketStatus = '',
   isAdmin = false,
+  
 }: TicketActionsProps) => {
   
   const isLastStep = activeStep === totalSteps - 1;
   const normalizedStatus = ticketStatus?.toString().trim().toUpperCase() || '';
   const isClosed = normalizedStatus === 'CERRADO';
-
+  const isHold = (ticketStatus || '').toUpperCase() === 'EN HOLD';
   return (
     <Box
       sx={{
@@ -90,6 +97,42 @@ export const TicketActions = ({
 
       {/* Botones de la derecha */}
       <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
+
+        <Stack direction="row" spacing={1}>
+        {/* ✅ Botón HOLD / RESUME (solo en edición y no cerrado) */}
+        {isEditMode && !isClosed && (
+          isHold ? (
+            <Button
+              variant="contained"
+              onClick={onResumeTicket}
+              startIcon={<PlayArrowIcon />}
+              sx={{
+                bgcolor: '#2e7d32',
+                borderRadius: '8px',
+                textTransform: 'none',
+                fontWeight: 600,
+                '&:hover': { bgcolor: '#1b5e20' },
+              }}
+            >
+              Reanudar
+            </Button>
+          ) : (
+            <Button
+              variant="contained"
+              onClick={onHoldTicket}
+              startIcon={<PauseIcon />}
+              sx={{
+                bgcolor: '#009bf5',
+                borderRadius: '8px',
+                textTransform: 'none',
+                fontWeight: 600,
+                '&:hover': { bgcolor: '#0072f5' },
+              }}
+            >
+              Hold
+            </Button>
+          )
+        )}
         
         {/* CASO 1: Último paso (Paso 2) */}
         {isLastStep ? (
@@ -200,6 +243,7 @@ export const TicketActions = ({
             Siguiente
           </Button>
         )}
+        </Stack>
       </Box>
     </Box>
   );

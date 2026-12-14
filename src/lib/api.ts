@@ -124,6 +124,8 @@ export const getTicketsStats =  () => api.get('/tickets/stats');
 export const closeTicket = (id: string) => api.put(`/tickets/${id}/close`);
 export const reopenTicket = (id: string) => api.put(`/tickets/${id}/reopen`);
 export const getIncidenciasReport = (params: { mes: string; tipoServicio?: string }) => api.get('/tickets/reporte-incidencias', { params });
+export const holdTicket = (id: string, reason: string) =>api.put(`/tickets/${id}/hold`, { reason });
+export const resumeTicket = (id: string) =>api.put(`/tickets/${id}/resume`);
 
 // ENDPOINTS DE MISCELLANEOUS
 export const getMiscellaneous = (params: any) => api.get('/miscellaneous', { params });
