@@ -196,6 +196,12 @@ export default function TicketModal({ open, onClose, onSave, ticketToEdit }: Tic
     if (ticketForm.activeStep > 0 && !ticketForm.preSaved && !isSaving.current) {
       if (!ticketForm.form.tipoIncidencia || !ticketForm.form.asunto?.trim()) return;
 
+
+      const rebuildCaseNumberPrefix = (currentCaseNumber: string, newPrefix: string): string => {
+        const digits = currentCaseNumber?.match(/(\d{6})/)?.[1];
+        if (!digits) return currentCaseNumber; // no hay número, no tocar
+        return `${newPrefix}-${digits}`;
+      };
       const executePreSave = async () => {
         isSaving.current = true;
         try {
@@ -259,43 +265,70 @@ export default function TicketModal({ open, onClose, onSave, ticketToEdit }: Tic
     ticketForm.form.asunto
   ]);
 
-  const handleTipoIncidenciaChange = useCallback(async (tipoIncidencia: string) => {
-    // ✅ 1. Limpiar campos dependientes en el formulario PRIMERO
-    ticketForm.updateField('categoria', '');
-    ticketForm.updateField('subcategoria', '');
-    ticketForm.updateField('detalle', '');
-    ticketForm.updateField('tipoCliente', []); // ✅ Limpiar a array vacío
-    ticketForm.updateField('serviciosAfectados', []);
+const handleTipoIncidenciaChange = useCallback(async (tipoIncidencia: string) => {
+  const isEditing = ticketForm.isEditMode;
+  const esMulti = ['MASIVA', 'VENTANA', 'MANTENIMIENTO'].some(k =>
+    (tipoIncidencia || '').toUpperCase().includes(k)
+  );
 
+  ticketForm.updateField('categoria', '');
+  ticketForm.updateField('subcategoria', '');
+  ticketForm.updateField('detalle', '');
+  ticketForm.updateField('tipoCliente', esMulti ? [] : '');
+  ticketForm.updateField('serviciosAfectados', []);
+
+  if (isEditing) {
+    ticketForm.updateField('tipoIncidencia', tipoIncidencia);
+  } else {
     ticketForm.handleTipoIncidenciaChange(tipoIncidencia);
+  }
 
-    // ✅ 2. Limpiar datos del hook
-    ticketData.clearCategoriaRed();
-    ticketData.clearSubcategorias();
-    ticketData.clearDetalle();
-    ticketData.clearLocalidades();
-    ticketData.clearServiciosAfectados();
-    ticketData.clearTipoCliente(); // ✅ Asegurar que se limpie
+  ticketData.clearCategoriaRed();
+  ticketData.clearSubcategorias();
+  ticketData.clearDetalle();
+  ticketData.clearLocalidades();
+  ticketData.clearServiciosAfectados();
+  ticketData.clearTipoCliente();
 
-    await ticketData.loadTipoCliente();
+  await ticketData.loadTipoCliente();
+  if (tipoIncidencia) {
+    await ticketData.loadCategoriasRed(tipoIncidencia);
+  }
+}, [ticketForm, ticketData]);
 
-    if (tipoIncidencia) {
-      await ticketData.loadCategoriasRed(tipoIncidencia);
-    }
-  }, [ticketForm, ticketData]);
+const handleCategoriaChange = useCallback(async (categoriaId: string) => {
+  const categoria = ticketData.categoriaRed.find((c) => c._id === categoriaId);
+  if (!categoria) return;
 
-  const handleCategoriaChange = useCallback(async (categoriaId: string) => {
-    const categoria = ticketData.categoriaRed.find((c) => c._id === categoriaId);
-    if (!categoria) return;
+  if (ticketForm.isEditMode) {
+    //  1. Cambiar SOLO el prefijo, preservando los 6 dígitos
+    const newPrefix = (categoria.valor || '')
+      .split(/[\s-]+/)[0]
+      .toUpperCase()
+      .substring(0, 4);
+    const rebuilt = rebuildCaseNumberPrefix(ticketForm.form.numeroTicket, newPrefix);
+    ticketForm.updateField('numeroTicket', rebuilt);
+
+    //  2. CRÍTICO (faltaba): guardar la categoría seleccionada
+    ticketForm.updateField('categoria', categoriaId);
+  } else {
+    // Creación: el hook maneja prefijo + número nuevo
     ticketForm.handleCategoriaChange(categoria, ticketForm.form.numeroTicket);
-    ticketData.clearSubcategorias();
-    ticketData.clearDetalle();
-    ticketForm.updateField('causaRaiz', '');
-    ticketForm.updateField('SolucionCaso', '');
-    if (categoriaId) {
-      await ticketData.loadSubcategorias(categoriaId);
-    }
-  }, [ticketForm, ticketData]);
+  }
+
+  // ✅ 3. Limpiar también los VALORES del form (no solo los catálogos)
+  ticketData.clearSubcategorias();
+  ticketData.clearDetalle();
+  ticketForm.updateField('subcategoria', '');   // ← faltaba
+  ticketForm.updateField('detalle', '');        // ← faltaba
+  ticketForm.updateField('causaRaiz', '');
+  ticketForm.updateField('SolucionCaso', '');
+
+  // ✅ 4. Recargar subcategorías de la nueva categoría
+  if (categoriaId) {
+    await ticketData.loadSubcategorias(categoriaId);
+  }
+}, [ticketForm, ticketData]);
 
   const handleSubcategoriaChange = useCallback(async (subcategoriaId: string) => {
     ticketForm.updateField('subcategoria', subcategoriaId);
@@ -304,10 +337,20 @@ export default function TicketModal({ open, onClose, onSave, ticketToEdit }: Tic
       await ticketData.loadDetalle(subcategoriaId);
     }
   }, [ticketForm, ticketData]);
+const handleTipoClienteChange = useCallback((tipoClienteId: string | string[]) => {
+  const esMulti = ['MASIVA', 'VENTANA', 'MANTENIMIENTO'].some(k =>
+    (ticketForm.form.tipoIncidencia || '').toUpperCase().includes(k)
+  );
 
-  const handleTipoClienteChange = useCallback((tipoClienteId: string | string[]) => {
-    ticketForm.handleTipoClienteChange(tipoClienteId, ticketData.tipoCliente);
-  }, [ticketForm.handleTipoClienteChange, ticketData.tipoCliente]);
+  // ✅ Normalizar: PUNTUAL → string, MASIVA/VENTANA → array
+  const normalized = esMulti
+    ? (Array.isArray(tipoClienteId) ? tipoClienteId : [tipoClienteId])
+    : (Array.isArray(tipoClienteId) ? (tipoClienteId[0] || '') : tipoClienteId);
+
+  ticketForm.updateField('tipoCliente', normalized);
+
+  // El efecto de servicios ya reacciona a form.tipoCliente
+}, [ticketForm]);
 
 
   const handleCiudadChange = useCallback(async (ciudadValue: string) => {
@@ -608,4 +651,10 @@ export default function TicketModal({ open, onClose, onSave, ticketToEdit }: Tic
 
 
   );
+}
+
+function rebuildCaseNumberPrefix(numeroTicket: string, newPrefix: string): string {
+  const digits = numeroTicket?.match(/(\d{6})/)?.[1];
+  if (!digits || !newPrefix?.trim()) return numeroTicket;
+  return `${newPrefix.trim().toUpperCase()}-${digits}`;
 }

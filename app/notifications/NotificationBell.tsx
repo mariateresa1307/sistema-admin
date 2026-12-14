@@ -7,8 +7,12 @@ import PlayArrowIcon from "@mui/icons-material/PlayArrow";
 import AssignmentIcon from "@mui/icons-material/Assignment";
 import WarningIcon from "@mui/icons-material/Warning";
 import ConfirmationNumberIcon from "@mui/icons-material/ConfirmationNumber";
-import { getNotifications, markNotificationAsRead, markAllNotificationsAsRead, getUnreadNotificationsCount, } from "@/lib/api";
+import {
+  getNotifications, markNotificationAsRead,
+  markAllNotificationsAsRead, getUnreadNotificationsCount,
+} from "@/lib/api";
 import { useRouter } from "next/navigation";
+import { getTicketNumberFromNotification } from 'app/utils/notificationHelpers';
 
 const getNotificationIcon = (type: string) => {
 
@@ -22,9 +26,8 @@ const getNotificationIcon = (type: string) => {
     case 'ticket_delay_alert':
       return <WarningIcon sx={{ color: '#f57c00' }} />;
     case 'login_stale_alert':
-      return <WarningIcon sx={{ color: '#d32f2f' }} />;
     case 'login_alert':
-      return <AssignmentIcon sx={{ color: '#1976d2' }} />;
+      return <AssignmentIcon sx={{ color: '#d32f2f' }} />;
     default:
       return <NotificationsIcon sx={{ color: '#64748b' }} />;
     case 'ticket_hold':
@@ -33,6 +36,8 @@ const getNotificationIcon = (type: string) => {
     return <PlayArrowIcon sx={{ color: '#2e7d32' }} />;
   }
 };
+
+const TIPOS_RESUMEN = ['login_stale_alert', 'login_alert'];
 
 export const NotificationBell = () => {
   const router = useRouter();
@@ -44,7 +49,7 @@ export const NotificationBell = () => {
   useEffect(() => {
     fetchUnreadCount();
     fetchNotifications();
-    // ✅ POLLING cada 30 segundos (30000 ms)
+
     const interval = setInterval(() => {
       fetchUnreadCount();
       fetchNotifications();
@@ -76,44 +81,31 @@ export const NotificationBell = () => {
     fetchNotifications().finally(() => setLoading(false));
   };
 
-  //  Usar .filter() para eliminarla de la vista, ya que el backend la borra
-  // ✅ NUEVA FUNCIÓN: recibe el objeto completo de la notificación
   const handleNotificationClick = async (notif: any) => {
     try {
       await markNotificationAsRead(notif._id);
-      setNotifications((prev) => prev.map((n) => n._id === notif._id ? { ...n, read: true } : n));
+      setNotifications((prev) =>
+        prev.map((n) => (n._id === notif._id ? { ...n, read: true } : n))
+      );
       setUnreadCount((prev) => Math.max(0, prev - 1));
 
-      // ✅ DECISIÓN SEGÚN EL TIPO
-      switch (notif.type) {
-        case 'login_stale_alert':
-          // Notificación agregada → navegar a la lista de tickets SIN abrir modal
-          setAnchorEl(null);
-          router.push('/tickets');
-          break;
+      const ticketNumber = getTicketNumberFromNotification(notif);
 
-        case 'ticket_assignment':
-        case 'ticket_auto_assignment':
-        case 'ticket_closure':
-        case 'ticket_delay_alert':
-          // Notificación individual → abrir el ticket específico
-          if (notif.ticketNumber) {
-            setAnchorEl(null);
-            router.push(`/tickets?openTicket=${encodeURIComponent(notif.ticketNumber)}`);
-          }
-          break;
+      if (TIPOS_RESUMEN.includes(notif.type)) {
+        router.push('/tickets');
+        return;
+      }
 
-        default:
-          // Cualquier otro tipo → solo marca como leído, sin navegar
-          break;
+      if (ticketNumber) {
+        setAnchorEl(null);
+        router.push(`/tickets?openTicket=${encodeURIComponent(ticketNumber)}`);
       }
     } catch (error) {
-      console.error("Error al procesar notificación:", error);
+      console.error('❌ Error al procesar notificación:', error);
     }
   };
 
 
-  // ✅ CORREGIDO: Vaciar el array local completamente
   const handleMarkAllAsRead = async () => {
     try {
       await markAllNotificationsAsRead();
@@ -152,7 +144,7 @@ export const NotificationBell = () => {
         PaperProps={{
           sx: {
             width: 400,
-            maxHeight: 500,
+            maxHeight: 'calc(100vh - 80px)',
             borderRadius: 2,
             boxShadow: "0 10px 40px rgba(0,0,0,0.15)",
             overflow: "hidden",
@@ -167,6 +159,7 @@ export const NotificationBell = () => {
             alignItems: "center",
             bgcolor: "#080769",
             color: "white",
+            flexShrink: 0,
           }}
         >
           <Typography variant="h6" sx={{ fontWeight: 600, fontSize: "1rem" }}>
@@ -203,7 +196,7 @@ export const NotificationBell = () => {
         </Box>
         <Divider />
 
-        <List sx={{ maxHeight: 400, overflow: "auto", p: 0 }}>
+        <List sx={{ overflow: "auto", p: 0, flex: 1 }}>
           {loading && notifications.length === 0 ? (
             <Box sx={{ p: 4, textAlign: "center" }}>
               <Typography color="text.secondary">Cargando...</Typography>

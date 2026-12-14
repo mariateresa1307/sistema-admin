@@ -2,22 +2,19 @@
 
 import React, { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import {
-  Box, Paper, Typography, Button, Divider, Chip, CircularProgress,
-} from "@mui/material";
+import {  Box, Paper, Typography, Button, Divider, Chip, CircularProgress,} from "@mui/material";
 import {
   Notifications as NotificationsIcon,
-  Assignment,
-  Warning,
+  Assignment,  Warning,
   ConfirmationNumber,
-  DoneAll,
-  CheckCircle,
+  DoneAll,  CheckCircle,
 } from "@mui/icons-material";
 import {
   getNotifications,
   markNotificationAsRead,
   markAllNotificationsAsRead,
 } from "@/lib/api";
+import { getTicketNumberFromNotification } from 'app/utils/notificationHelpers'; 
 
 interface NotificationItem {
   _id: string;
@@ -40,7 +37,6 @@ const getIcon = (type: string) => {
   }
 };
 
-// ✅ ESTE "export default" ES OBLIGATORIO PARA QUE NEXT.JS COMPILE
 export default function NotificationsPage() {
   const router = useRouter();
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
@@ -63,23 +59,25 @@ export default function NotificationsPage() {
 
   useEffect(() => { fetchAll(); }, [fetchAll]);
 
-  const handleClick = async (notif: NotificationItem) => {
-    try {
-      await markNotificationAsRead(notif._id);
-      setNotifications((prev) =>
-        prev.map((n) => (n._id === notif._id ? { ...n, read: true } : n))
-      );
-      setUnreadCount((prev) => Math.max(0, prev - 1));
+const handleClick = async (notif: NotificationItem) => {
+  try {
+    await markNotificationAsRead(notif._id);
+    setNotifications((prev) =>
+      prev.map((n) => (n._id === notif._id ? { ...n, read: true } : n))
+    );
+    setUnreadCount((prev) => Math.max(0, prev - 1));
 
-      if (notif.type === "login_stale_alert") {
-        router.push("/tickets");
-      } else if (notif.ticketNumber) {
-        router.push(`/tickets?openTicket=${encodeURIComponent(notif.ticketNumber)}`);
-      }
-    } catch (error) {
-      console.error("❌ [NotificationsPage] Error al marcar:", error);
+    const ticketNumber = getTicketNumberFromNotification(notif);
+
+    if (notif.type === 'login_stale_alert') {
+      router.push('/tickets');
+    } else if (ticketNumber) {
+      router.push(`/tickets?openTicket=${encodeURIComponent(ticketNumber)}`);
     }
-  };
+  } catch (error) {
+    console.error('❌ [NotificationsPage] Error al marcar:', error);
+  }
+};
 
   const handleMarkAll = async () => {
     try {
