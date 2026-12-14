@@ -1,16 +1,19 @@
 "use client";
 import React, { useState, useEffect } from "react";
-import {  Badge,  IconButton,  Popover,  List,  Typography,  Box,  Button,  Divider,  ListItemButton,  ListItemIcon,} from "@mui/material";
+import { Badge, IconButton, Popover, List, Typography, Box, Button, Divider, ListItemButton, ListItemIcon, } from "@mui/material";
 import NotificationsIcon from "@mui/icons-material/Notifications";
 import AssignmentIcon from "@mui/icons-material/Assignment";
 import WarningIcon from "@mui/icons-material/Warning";
 import ConfirmationNumberIcon from "@mui/icons-material/ConfirmationNumber";
-import {  getNotifications,  markNotificationAsRead,  markAllNotificationsAsRead,  getUnreadNotificationsCount,} from "@/lib/api";
+import {
+  getNotifications, markNotificationAsRead,
+  markAllNotificationsAsRead, getUnreadNotificationsCount,
+} from "@/lib/api";
 import { useRouter } from "next/navigation";
-import { getTicketNumberFromNotification } from 'app/utils/notificationHelpers'; 
+import { getTicketNumberFromNotification } from 'app/utils/notificationHelpers';
 
 const getNotificationIcon = (type: string) => {
-   
+
   switch (type) {
     case 'ticket_auto_assignment':
       return <AssignmentIcon sx={{ color: '#1976d2' }} />;
@@ -21,16 +24,17 @@ const getNotificationIcon = (type: string) => {
     case 'ticket_delay_alert':
       return <WarningIcon sx={{ color: '#f57c00' }} />;
     case 'login_stale_alert':
-      return <WarningIcon sx={{ color: '#d32f2f' }} />;
     case 'login_alert':
-      return <AssignmentIcon sx={{ color: '#1976d2' }} />;
+      return <AssignmentIcon sx={{ color: '#d32f2f' }} />;
     default:
       return <NotificationsIcon sx={{ color: '#64748b' }} />;
   }
 };
 
+const TIPOS_RESUMEN = ['login_stale_alert', 'login_alert'];
+
 export const NotificationBell = () => {
-  const router = useRouter(); 
+  const router = useRouter();
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
   const [notifications, setNotifications] = useState<any[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -71,33 +75,32 @@ export const NotificationBell = () => {
     fetchNotifications().finally(() => setLoading(false));
   };
 
-const handleNotificationClick = async (notif: any) => {
-  try {
-    await markNotificationAsRead(notif._id);
-    setNotifications((prev) =>
-      prev.map((n) => (n._id === notif._id ? { ...n, read: true } : n))
-    );
-    setUnreadCount((prev) => Math.max(0, prev - 1));
+  const handleNotificationClick = async (notif: any) => {
+    try {
+      await markNotificationAsRead(notif._id);
+      setNotifications((prev) =>
+        prev.map((n) => (n._id === notif._id ? { ...n, read: true } : n))
+      );
+      setUnreadCount((prev) => Math.max(0, prev - 1));
 
-    const ticketNumber = getTicketNumberFromNotification(notif); 
+      const ticketNumber = getTicketNumberFromNotification(notif);
 
-    if (notif.type === 'login_stale_alert') {
-      setAnchorEl(null);
-      router.push('/tickets');
-      return;
+      if (TIPOS_RESUMEN.includes(notif.type)) {
+        router.push('/tickets');
+        return;
+      }
+
+      if (ticketNumber) {
+        setAnchorEl(null);
+        router.push(`/tickets?openTicket=${encodeURIComponent(ticketNumber)}`);
+      }
+    } catch (error) {
+      console.error('❌ Error al procesar notificación:', error);
     }
-
-    if (ticketNumber) {
-      setAnchorEl(null);
-      router.push(`/tickets?openTicket=${encodeURIComponent(ticketNumber)}`);
-    }
-  } catch (error) {
-    console.error('❌ Error al procesar notificación:', error);
-  }
-};
+  };
 
 
-const handleMarkAllAsRead = async () => {
+  const handleMarkAllAsRead = async () => {
     try {
       await markAllNotificationsAsRead();
       setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
@@ -135,7 +138,7 @@ const handleMarkAllAsRead = async () => {
         PaperProps={{
           sx: {
             width: 400,
-            maxHeight: 500,
+            maxHeight: 'calc(100vh - 80px)',
             borderRadius: 2,
             boxShadow: "0 10px 40px rgba(0,0,0,0.15)",
             overflow: "hidden",
@@ -150,6 +153,7 @@ const handleMarkAllAsRead = async () => {
             alignItems: "center",
             bgcolor: "#080769",
             color: "white",
+            flexShrink: 0,
           }}
         >
           <Typography variant="h6" sx={{ fontWeight: 600, fontSize: "1rem" }}>
@@ -186,7 +190,7 @@ const handleMarkAllAsRead = async () => {
         </Box>
         <Divider />
 
-        <List sx={{ maxHeight: 400, overflow: "auto", p: 0 }}>
+        <List sx={{ overflow: "auto", p: 0, flex: 1 }}>
           {loading && notifications.length === 0 ? (
             <Box sx={{ p: 4, textAlign: "center" }}>
               <Typography color="text.secondary">Cargando...</Typography>
