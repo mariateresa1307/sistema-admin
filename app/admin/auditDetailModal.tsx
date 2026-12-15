@@ -22,6 +22,8 @@ import { AuditLog } from '@/lib/types/audit';
 import { useIdResolver } from '../hooks/useIdResolver';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import RefreshIcon from '@mui/icons-material/Refresh';
+import PauseCircleIcon from '@mui/icons-material/PauseCircle';
+import PlayCircleIcon from '@mui/icons-material/PlayCircle';
 
 dayjs.extend(relativeTime);
 dayjs.locale('es');
@@ -46,6 +48,8 @@ const ACTION_CONFIG: Record<string, {
   UPDATE: { label: 'Actualización', color: '#ef6c00', bgColor: '#fff3e0', icon: EditIcon, borderColor: '#f59e0b' },
   DELETE: { label: 'Eliminación', color: '#c62828', bgColor: '#ffebee', icon: DeleteIcon, borderColor: '#ef4444' },
   EXPORT: { label: 'Exportación', color: '#6a1b9a', bgColor: '#f3e5f5', icon: HistoryIcon, borderColor: '#9c27b0' },
+    HOLD_TICKET:   { label: 'Hold',     color: '#1565c0', bgColor: '#e3f2fd', borderColor: '#90caf9', icon: PauseCircleIcon },
+  RESUME_TICKET: { label: 'Reanudar', color: '#2e7d32', bgColor: '#e8f5e9', borderColor: '#a5d6a7', icon: PlayCircleIcon },
   CIERRE_TICKET: { label: 'Cierre de Ticket', color: '#00695c', bgColor: '#e0f2f1', icon: CheckCircleIcon, borderColor: '#00897b' },
   REAPERTURA_TICKET: { label: 'Reapertura de Ticket', color: '#0277bd', bgColor: '#e1f5fe', icon: RefreshIcon, borderColor: '#039be5' },
 
@@ -509,6 +513,130 @@ if (action === 'CIERRE_TICKET') {
       </Grid>
     );
   }
+
+    if (action === 'HOLD_TICKET') {
+    const caseNumber = cleanOldData?.caseNumber || cleanNewData?.caseNumber || ticketIdentifier || log.recordId || 'S/N';
+    const holdReason = cleanNewData?.holdReason || cleanNewData?.reason || 'Sin razón especificada';
+    const holdDate = cleanNewData?.holdDate;
+
+    return (
+      <Grid size={12}>
+        {/* Tarjeta principal con motivo destacado */}
+        <Box
+          sx={{
+            p: 2.5,
+            borderRadius: '12px',
+            bgcolor: '#e3f2fd',
+            border: '1px solid #90caf9',
+            borderLeft: '5px solid #1565c0',
+            mb: 2,
+          }}
+        >
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1.5 }}>
+            <PauseCircleIcon sx={{ fontSize: 28, color: '#1565c0' }} />
+            <Typography variant="subtitle1" sx={{ fontWeight: 700, color: '#1565c0' }}>
+              Ticket en Hold
+            </Typography>
+          </Box>
+
+          <Typography variant="caption" sx={{ textTransform: 'uppercase', color: '#64748b', fontWeight: 700, letterSpacing: '0.5px', display: 'block', mb: 0.5 }}>
+            Motivo de la Pausa
+          </Typography>
+          <Box
+            sx={{
+              p: 1.5,
+              bgcolor: '#ffffff',
+              borderRadius: '8px',
+              border: '1px solid #bbdefb',
+              mb: 1.5,
+            }}
+          >
+            <Typography variant="body2" sx={{ color: '#0f172a', fontWeight: 500, lineHeight: 1.5 }}>
+              {holdReason}
+            </Typography>
+          </Box>
+
+          {holdDate && (
+            <Typography variant="caption" sx={{ color: '#64748b', display: 'block' }}>
+              Pausado el: {dayjs(holdDate).format('DD/MM/YYYY HH:mm:ss')}
+            </Typography>
+          )}
+        </Box>
+
+        {/* Transición de estado */}
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 2 }}>
+          <Chip label="ACTIVO" size="small" sx={{ bgcolor: '#e8f5e9', color: '#2e7d32', fontWeight: 700 }} />
+          <Typography sx={{ color: '#1565c0', fontWeight: 700 }}>→</Typography>
+          <Chip label="EN HOLD" size="small" sx={{ bgcolor: '#e3f2fd', color: '#1565c0', fontWeight: 700 }} />
+        </Box>
+
+        {/* Datos del ticket antes del hold */}
+        {cleanOldData && (
+          <Box>
+            <Typography variant="caption" sx={{ textTransform: 'uppercase', color: '#64748b', fontWeight: 700, letterSpacing: '0.5px', display: 'block', mb: 0.5 }}>
+              Estado del Ticket Antes de la Pausa
+            </Typography>
+            <JsonViewer data={cleanOldData} title="" showLabel={false} />
+          </Box>
+        )}
+      </Grid>
+    );
+  }
+
+  if (action === 'RESUME_TICKET') {
+    const caseNumber = cleanOldData?.caseNumber || cleanNewData?.caseNumber || ticketIdentifier || log.recordId || 'S/N';
+    const tiempoEnHold = cleanNewData?.tiempoEnHold;
+
+    return (
+      <Grid size={12}>
+        {/* Tarjeta principal de reanudación */}
+        <Box
+          sx={{
+            p: 2.5,
+            borderRadius: '12px',
+            bgcolor: '#e8f5e9',
+            border: '1px solid #a5d6a7',
+            borderLeft: '5px solid #2e7d32',
+            mb: 2,
+          }}
+        >
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1.5 }}>
+            <PlayCircleIcon sx={{ fontSize: 28, color: '#2e7d32' }} />
+            <Typography variant="subtitle1" sx={{ fontWeight: 700, color: '#2e7d32' }}>
+              Ticket Reanudado
+            </Typography>
+          </Box>
+
+          <Typography variant="body2" sx={{ color: '#0f172a', fontWeight: 500, mb: 1 }}>
+            El ticket fue reanudado y volvió a estado activo.
+          </Typography>
+
+          {tiempoEnHold && (
+            <Typography variant="caption" sx={{ color: '#64748b', display: 'block' }}>
+              Tiempo en hold: {tiempoEnHold} minutos
+            </Typography>
+          )}
+        </Box>
+
+        {/* Transición de estado */}
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 2 }}>
+          <Chip label="EN HOLD" size="small" sx={{ bgcolor: '#e3f2fd', color: '#1565c0', fontWeight: 700 }} />
+          <Typography sx={{ color: '#2e7d32', fontWeight: 700 }}>→</Typography>
+          <Chip label="ACTIVO" size="small" sx={{ bgcolor: '#e8f5e9', color: '#2e7d32', fontWeight: 700 }} />
+        </Box>
+
+        {/* Datos del ticket antes de reanudar */}
+        {cleanOldData && (
+          <Box>
+            <Typography variant="caption" sx={{ textTransform: 'uppercase', color: '#64748b', fontWeight: 700, letterSpacing: '0.5px', display: 'block', mb: 0.5 }}>
+              Estado del Ticket Antes de Reanudar
+            </Typography>
+            <JsonViewer data={cleanOldData} title="" showLabel={false} />
+          </Box>
+        )}
+      </Grid>
+    );
+  }
     return null;
   };
 
@@ -521,8 +649,13 @@ if (action === 'CIERRE_TICKET') {
     case 'CIERRE_TICKET': 
       return { label: 'Ticket Cerrado', icon: <CheckCircleIcon sx={{ fontSize: 16 }} />, bgcolor: '#e0f2f1', color: '#00695c' };
     case 'REAPERTURA_TICKET':  
-      return { label: 'Ticket Reabierto', icon: <RefreshIcon sx={{ fontSize: 16 }} />, bgcolor: '#e1f5fe', color: '#0277bd' };
+      return { label: 'Ticket Reabierto', icon: <RefreshIcon sx={{ fontSize: 16 }} />, bgcolor: '#4cb4e3', color: '#0277bd' };
+          case 'HOLD_TICKET':
+      return { label: 'Ticket Pausado', icon: <PauseCircleIcon sx={{ fontSize: 16 }} />, bgcolor: '#e3f2fd', color: '#1565c0' };
+    case 'RESUME_TICKET':
+      return { label: 'Ticket Reanudado', icon: <PlayCircleIcon sx={{ fontSize: 16 }} />, bgcolor: '#e8f5e9', color: '#96ca99' };
     case 'UPDATE':
+      
     default:
       return {
         label: changesCount > 0

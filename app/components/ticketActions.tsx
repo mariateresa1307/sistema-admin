@@ -45,12 +45,11 @@ export const TicketActions = ({
 }: TicketActionsProps) => {
   const isLastStep = activeStep === totalSteps - 1;
 
-  // ✅ Normalización robusta: mayúsculas + espacios/underscores unificados
   const normalizedStatus = (ticketStatus || '')
     .toString()
     .trim()
     .toUpperCase()
-    .replace(/\s+/g, '_'); // 'EN HOLD' → 'EN_HOLD', 'en_hold' → 'EN_HOLD'
+    .replace(/\s+/g, '_');
 
   const isClosed = normalizedStatus === 'CERRADO';
   const isHold = normalizedStatus === 'EN_HOLD' || normalizedStatus === 'HOLD';
@@ -67,7 +66,6 @@ export const TicketActions = ({
         borderTop: '1px solid #e0e0e0',
       }}
     >
-      {/* Botones de la izquierda */}
       <Box sx={{ display: 'flex', gap: 1 }}>
         {activeStep > 0 && (
           <Button
@@ -102,11 +100,8 @@ export const TicketActions = ({
         </Button>
       </Box>
 
-      {/* Botones de la derecha */}
       <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
         <Stack direction="row" spacing={1}>
-
-          {/* ✅ Botón HOLD: SOLO si está en estado ACTIVO */}
           {isEditMode && isActivo && !isClosed && (
             <Button
               variant="contained"
@@ -124,7 +119,6 @@ export const TicketActions = ({
             </Button>
           )}
 
-          {/* ✅ Botón REANUDAR: SOLO si está en estado EN HOLD */}
           {isEditMode && isHold && (
             <Button
               variant="contained"
@@ -142,10 +136,8 @@ export const TicketActions = ({
             </Button>
           )}
 
-          {/* CASO 1: Último paso (Paso 2) */}
           {isLastStep ? (
             <>
-              {/* Botón Activar (Solo si está CERRADO y es Admin) */}
               {isEditMode && onReopenTicket && isClosed && isAdmin && (
                 <Button
                   variant="contained"
@@ -166,7 +158,6 @@ export const TicketActions = ({
                 </Button>
               )}
 
-              {/* Botón Cerrar (Solo si está ACTIVO, EN_GESTION o EN_HOLD) */}
               {isEditMode && onCloseTicket && !isClosed && (
                 normalizedStatus === 'ACTIVO' ||
                 normalizedStatus === 'EN_GESTION' ||
@@ -191,7 +182,6 @@ export const TicketActions = ({
                 </Button>
               )}
 
-              {/* Botón Guardar (si no está cerrado) */}
               {!isClosed && (
                 <Button
                   variant="contained"
@@ -212,7 +202,6 @@ export const TicketActions = ({
                 </Button>
               )}
 
-              {/* Botón Salir: SOLO si está cerrado */}
               {isClosed && (
                 <Button
                   variant="outlined"
@@ -235,7 +224,6 @@ export const TicketActions = ({
               )}
             </>
           ) : (
-            /* CASO 2: Paso 1 (Mostrar solo "Siguiente") */
             <Button
               variant="contained"
               onClick={onNext}

@@ -209,8 +209,17 @@ const handleTipoClienteChange = useCallback((
     });
   }, [form.horaDeteccionNoc]);
 
+
   const loadFromTicket = useCallback((formData: TicketFormData, ticketId: string) => {
-    setForm(formData);
+   
+    const formWithTimer = {
+      ...formData,
+      fechaAsignacionOpA: formData.fechaAsignacionOpA || formData.createdAt || '',
+      holdDate: formData.holdDate || '',
+      createdAt: formData.createdAt || '',
+    };
+    
+    setForm(formWithTimer);
     setActiveStep(0);
     setPreSaved(ticketId);
     setIsEditMode(true);
@@ -255,7 +264,6 @@ const handleTipoClienteChange = useCallback((
         const causaNombre = getNombreFromId(form.causaRaiz, causasRaiz);
         lineas[index] = `Causa: ${causaNombre}`;
       }
-      // ✅ CORREGIDO: Buscar el valor independientemente de si está en mayúscula o minúscula
       if (linea.startsWith('Solución:')) {
         const solucionId = (form as any).solucionCaso || (form as any).SolucionCaso;
         const solucionNombre = getNombreFromId(solucionId, solucionesCaso);

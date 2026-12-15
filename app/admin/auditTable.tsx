@@ -17,7 +17,11 @@ import dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
 import 'dayjs/locale/es';
 import { useIdResolver } from '../hooks/useIdResolver';
-import LockOutlinedIcon from '@mui/icons-material/LockOutlined'; 
+import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
+import PauseCircleIcon from '@mui/icons-material/PauseCircle';
+import PlayCircleIcon from '@mui/icons-material/PlayCircle';
+import CheckCircleIcon from '@mui/icons-material/CheckCircle';
+import RefreshIcon from '@mui/icons-material/Refresh';
 
 dayjs.extend(relativeTime);
 dayjs.locale('es');
@@ -32,17 +36,27 @@ interface Props {
   onRowsPerPageChange?: (limit: number) => void;
 }
 
-const ACTION_CONFIG: Record<string, { label: string; color: 'success' | 'error' | 'warning' | 'info' | 'default'; icon: React.ElementType }> = {
-  LOGIN: { label: 'Login', color: 'success', icon: LoginIcon },
-  LOGOUT: { label: 'Logout', color: 'default', icon: LogoutIcon },
-  LOGIN_FAILED: { label: 'Login fallido', color: 'error', icon: ErrorIcon },
-  CREATE: { label: 'Crear', color: 'info', icon: AddCircleIcon },
-  UPDATE: { label: 'Actualizar', color: 'warning', icon: EditIcon },
-  DELETE: { label: 'Eliminar', color: 'error', icon: DeleteIcon },
-  EXPORT: { label: 'Exportar', color: 'info', icon: HistoryIcon },
-  CAMBIO_CONTRASEÑA: { label: 'Cambio Contraseña', color: 'warning', icon: LockOutlinedIcon }, 
+const ACTION_CONFIG: Record<string, { 
+  label: string; 
+  color: 'success' | 'error' | 'warning' | 'info' | 'default'; 
+  icon: React.ElementType;
+  customBg?: string;
+  customColor?: string;
+  customBorder?: string;
+}> = {
+  LOGIN:              { label: 'Login',              color: 'default', icon: LoginIcon,        customBg: '#e8f5e9', customColor: '#2e7d32', customBorder: '#a5d6a7' },
+  LOGOUT:             { label: 'Logout',             color: 'default', icon: LogoutIcon,       customBg: '#f5f5f5', customColor: '#616161', customBorder: '#e0e0e0' },
+  LOGIN_FAILED:       { label: 'Login fallido',      color: 'default', icon: ErrorIcon,        customBg: '#ffebee', customColor: '#c62828', customBorder: '#ef9a9a' },
+  CREATE:             { label: 'Crear',              color: 'default', icon: AddCircleIcon,    customBg: '#e3f2fd', customColor: '#1565c0', customBorder: '#90caf9' },
+  UPDATE:             { label: 'Actualizar',         color: 'default', icon: EditIcon,         customBg: '#fff3e0', customColor: '#ef6c00', customBorder: '#ffcc80' },
+  DELETE:             { label: 'Eliminar',           color: 'default', icon: DeleteIcon,       customBg: '#ffebee', customColor: '#c62828', customBorder: '#ef9a9a' },
+  EXPORT:             { label: 'Exportar',           color: 'default', icon: HistoryIcon,      customBg: '#f3e5f5', customColor: '#6a1b9a', customBorder: '#ce93d8' },
+  CAMBIO_CONTRASEÑA:  { label: 'Cambio Contraseña',  color: 'default', icon: LockOutlinedIcon, customBg: '#fff8e1', customColor: '#f57f17', customBorder: '#ffe082' },
+  CIERRE_TICKET:      { label: 'Cierre',             color: 'default', icon: CheckCircleIcon,  customBg: '#e0f2f1', customColor: '#00695c', customBorder: '#80cbc4' },
+  REAPERTURA_TICKET:  { label: 'Reapertura',         color: 'default', icon: RefreshIcon,      customBg: '#e1f5fe', customColor: '#0277bd', customBorder: '#81d4fa' },
+  HOLD_TICKET:        { label: 'Hold',               color: 'default', icon: PauseCircleIcon,  customBg: '#e3f2fd', customColor: '#1565c0', customBorder: '#90caf9' },
+  RESUME_TICKET:      { label: 'Reanudar',           color: 'default', icon: PlayCircleIcon,   customBg: '#e8f5e9', customColor: '#2e7d32', customBorder: '#a5d6a7' },
 };
-
 
 const extractRecordName = (log: AuditLog): string | undefined => {
   if (log.oldValue) {
@@ -69,7 +83,7 @@ const formatModuleName = (moduleId: string | undefined | null): string => {
 const extractTicketNumber = (log: any): string | null => {
   // Intenta extraer de newValue primero, luego de oldValue
   const sources = [log.newValue, log.oldValue];
-  
+
   for (const source of sources) {
     if (!source) continue;
     try {
@@ -140,7 +154,22 @@ export default function AuditTable({ data, loading, total, page, limit, onPageCh
                   </TableCell>
                   <TableCell><Typography variant="body2" sx={{ fontSize: '0.85rem' }}>{log.userEmail || '—'}</Typography></TableCell>
                   <TableCell>
-                    <Chip icon={<IconComponent sx={{ fontSize: 16 }} />} label={config.label} size="small" color={config.color} sx={{ fontWeight: 600, fontSize: '0.72rem' }} />
+                    <Chip
+                      icon={<IconComponent sx={{ fontSize: 16 }} />}
+                      label={config.label}
+                      size="small"
+                      color={config.customBg ? 'default' : config.color}
+                      sx={{
+                        fontWeight: 600,
+                        fontSize: '0.72rem',
+                        ...(config.customBg && {
+                          bgcolor: config.customBg,
+                          color: config.customColor,
+                          border: `1px solid ${config.customBorder}`,
+                          '& .MuiChip-icon': { color: config.customColor },
+                        }),
+                      }}
+                    />
                   </TableCell>
                   <TableCell>
                     {moduleName !== '—' ? (

@@ -5,6 +5,7 @@ import { GridColDef, GridCellParams } from "@mui/x-data-grid";
 import { Chip, Box } from "@mui/material";
 import { getTickets, getUsers } from "@/lib/api";
 import { Pagination, Tickets } from "app/utils/types";
+import PauseIcon from '@mui/icons-material/Pause';
 import { TICKET_STATUS } from "app/utils/constants";
 
 
@@ -52,13 +53,27 @@ const normStatus = (s: any): string =>
 const getTicketPriority = (ticket: any): number => {
   const incidentType = (ticket.incidentType || '').toUpperCase();
   const tipoClienteValor = getTipoClienteValor(ticket.tipoCliente).toUpperCase();
-  
-  if (matchStatus(ticket.status, TICKET_STATUS.EN_GESTION)) return 1;
-  if (incidentType.includes('MASIVA')) return 2;
-  if (matchStatus(ticket.status, TICKET_STATUS.HOLD)) return 3;
-  if (tipoClienteValor.includes('CARRIER')) return 4;
-  if (tipoClienteValor.includes('CORPORATIVO')) return 5;
-  return 6;
+
+  // ✅ Criterio primario: status (peso × 100 para dominar el orden)
+  let statusWeight: number;
+  if (matchStatus(ticket.status, TICKET_STATUS.EN_GESTION)) statusWeight = 100;
+  else if (matchStatus(ticket.status, TICKET_STATUS.HOLD)) statusWeight = 200;
+  else statusWeight = 300; // ACTIVO y otros
+
+  // ✅ Criterio secundario: tipo de incidencia (desempate dentro del mismo status)
+  let incidentWeight = 0;
+  if (incidentType.includes('MASIVA')) incidentWeight = 1;
+  else if (incidentType.includes('VENTANA') || incidentType.includes('MANTENIMIENTO')) incidentWeight = 2;
+  else if (incidentType.includes('PUNTUAL')) incidentWeight = 3;
+
+  // ✅ Criterio terciario: tipo de cliente (desempate final)
+  let clientWeight = 0;
+  if (tipoClienteValor.includes('CARRIER')) clientWeight = 1;
+  else if (tipoClienteValor.includes('CORPORATIVO')) clientWeight = 2;
+  else if (tipoClienteValor.includes('BANCA')) clientWeight = 3;
+  else if (tipoClienteValor.includes('RESIDENCIAL')) clientWeight = 4;
+
+  return statusWeight + incidentWeight + clientWeight;
 };
 // ... (Mantén tu array `columns` igual que antes) ...
 const columns: GridColDef[] = [
@@ -109,38 +124,45 @@ const columns: GridColDef[] = [
     align: "center",
     headerAlign: "center",
     renderCell: (params) => {
-  const normalizedKey = normalizeStatus(params.value);
-  
-  const Translations: Record<string, any> = {
-    EN_GESTION: { labelText: "EN GESTIÓN", bgcolor: "#fffbeb", color: "#92400e", border: "#fde68a" },
-    ACTIVO:     { labelText: "ACTIVO",     bgcolor: "#f0fdf4", color: "#166534", border: "#bbf7d0" },
-    CERRADO:    { labelText: "CERRADO",    bgcolor: "#fef2f2", color: "#991b1b", border: "#fecaca" },
-    EN_HOLD:    { labelText: "EN HOLD",    bgcolor: "#c7f7fe", color: "#096ab4", border: "#4db0fc" },
-  };
-  
-  const config = Translations[normalizedKey] || { 
-    labelText: params.value || 'N/A', 
-    bgcolor: "#f8fafc", 
-    color: "#64748b", 
-    border: "#e2e8f0" 
-  };
-  
-  return (
-    <Chip 
-      label={config.labelText} 
-      size="small" 
-      sx={{ 
-        bgcolor: config.bgcolor, 
-        color: config.color, 
-        border: `1px solid ${config.border}`, 
-        fontWeight: "bold", 
-        borderRadius: "6px", 
-        px: 0.5, 
-        boxShadow: 'none' 
-      }} 
-    />
-  );
-},
+      const normalizedKey = normalizeStatus(params.value);
+
+      // ✅ EN HOLD: estilo pill con icono de pausa (como la 1ª imagen)
+      if (normalizedKey === 'EN_HOLD') {
+        return (
+          <Chip
+            icon={<PauseIcon sx={{ fontSize: 14, color: '#b45309' }} />}
+            label="EN HOLD"
+            size="small"
+            sx={{
+              bgcolor: '#c3dbff',
+              color: '#0a041f',
+              border: '1px solid #61a7c8',
+              fontWeight: 700,
+              fontSize: '0.72rem',
+              height: 24,
+              borderRadius: '20px',
+              '& .MuiChip-label': { px: 1 },
+              '& .MuiChip-icon': { ml: 0.5, mr: -0.5 },
+            }}
+          />
+        );
+      }
+
+      // ✅ Resto de estados: estilo actual
+      const Translations: Record<string, any> = {
+        EN_GESTION: { labelText: "EN GESTIÓN", bgcolor: "#fffbeb", color: "#92400e", border: "#fde68a" },
+        ACTIVO: { labelText: "ACTIVO", bgcolor: "#f0fdf4", color: "#166534", border: "#bbf7d0" },
+        CERRADO: { labelText: "CERRADO", bgcolor: "#fef2f2", color: "#991b1b", border: "#fecaca" },
+      };
+      const config = Translations[normalizedKey] || { labelText: params.value || 'N/A', bgcolor: "#f8fafc", color: "#64748b", border: "#e2e8f0" };
+      return (
+        <Chip
+          label={config.labelText}
+          size="small"
+          sx={{ bgcolor: config.bgcolor, color: config.color, border: `1px solid ${config.border}`, fontWeight: "bold", borderRadius: "6px", px: 0.5, boxShadow: 'none' }}
+        />
+      );
+    },
   },
 ];
 
@@ -221,7 +243,7 @@ export default function ActiveTicketsTab({
       const params: Record<string, any> = {
         page: page.page + 1,
         limit: page.pageSize,
-        status: `${TICKET_STATUS.ACTIVO},${TICKET_STATUS.EN_GESTION},${TICKET_STATUS.HOLD}`, 
+        status: `${TICKET_STATUS.ACTIVO},${TICKET_STATUS.EN_GESTION},${TICKET_STATUS.HOLD}`,
       };
 
       if (searchParams.value) {
@@ -252,17 +274,11 @@ export default function ActiveTicketsTab({
       const data = response.data?.data || [];
 
       const filteredData = data.filter((t: any) =>
-  matchStatus(t.status, TICKET_STATUS.ACTIVO) ||
-  matchStatus(t.status, TICKET_STATUS.EN_GESTION) ||
-  matchStatus(t.status, TICKET_STATUS.HOLD)
-);
+        matchStatus(t.status, TICKET_STATUS.ACTIVO) ||
+        matchStatus(t.status, TICKET_STATUS.EN_GESTION) ||
+        matchStatus(t.status, TICKET_STATUS.HOLD)
+      );
 
-      filteredData.sort((a: any, b: any) => {
-        const priorityA = getTicketPriority(a);
-        const priorityB = getTicketPriority(b);
-        if (priorityA === priorityB) return 0;
-        return priorityA - priorityB;
-      });
 
       const correctCount = response.data?.total || 0;
       setTickets({ ...response.data, data: filteredData, total: correctCount });

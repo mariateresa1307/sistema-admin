@@ -4,16 +4,45 @@ import { Box, Typography, IconButton, Chip } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
 import ConfirmationNumberIcon from '@mui/icons-material/ConfirmationNumber';
 import { getNivelSeveridadConfig } from 'app/utils/auxiliares';
+import { TicketTimer } from '../tickets/components/ticketTimer';
+import { useTicketTimer } from '../tickets/hooks/useTicketTimer';
 
 export interface TicketHeaderProps {
   severidad: string;
   isEditMode?: boolean;
-  numeroTicket?: string; 
+  numeroTicket?: string;
   onClose: () => void;
+  // ✅ NUEVAS PROPS para el contador
+  ticketStatus?: string;
+  startDate?: string | Date | null;
+  holdDate?: string | Date | null;
 }
 
-export const TicketHeader = React.memo(({ severidad, isEditMode = false, numeroTicket, onClose }: TicketHeaderProps) => {
+const normalizeStatus = (s: any): string =>
+  String(s || '').trim().toUpperCase().replace(/[\s-]+/g, '_');
+
+export const TicketHeader = React.memo(({
+  severidad,
+  isEditMode = false,
+  numeroTicket,
+  onClose,
+  ticketStatus,
+  startDate,
+  holdDate,
+}: TicketHeaderProps) => {
   const config = getNivelSeveridadConfig(severidad);
+
+  const normalizedStatus = normalizeStatus(ticketStatus);
+  const isHold = normalizedStatus === 'EN_HOLD';
+  const isClosed = normalizedStatus === 'CERRADO';
+
+  // ✅ Timer: corre solo si no está cerrado y hay fecha de inicio
+  const { formatted, isRunning } = useTicketTimer({
+    startDate,
+    holdDate,
+    isHold,
+    enabled: !isClosed && !!startDate,
+  });
 
   return (
     <>
@@ -86,6 +115,16 @@ export const TicketHeader = React.memo(({ severidad, isEditMode = false, numeroT
                   {numeroTicket}
                 </Typography>
               </Box>
+            )}
+
+
+           {/* ✅ Contador visual en tiempo real */}
+            {!isClosed && (startDate || holdDate) && (
+              <TicketTimer
+                formatted={formatted}
+                isHold={isHold}
+                isRunning={isRunning}
+              />
             )}
           </Typography>
           

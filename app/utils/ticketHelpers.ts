@@ -17,7 +17,6 @@ export interface TicketRecord {
   networkCategory?: string;
   subcategoria?: string;
   detalle?: string;
-  // ✅ Ahora soporta array en la BD
   tipoCliente?: string | string[] | { _id: string; valor?: string; name?: string; nombre?: string } | Array<{ _id: string; valor?: string }>;
   serviciosAfectados?: string[] | ServicioAfectado[];
   ciudad?: string;
@@ -56,6 +55,20 @@ export interface TicketRecord {
   createdAt?: Date;
   updatedAt?: Date;
   escaladoPor?: string;
+  holdDate?: string | Date;
+  holdBy?: string;
+  holdReason?: string;
+  holdCount?: number;
+  tiempoEnHold?: number;
+  historialHolds?: Array<{
+    operadorId: string;
+    operadorNombre: string;
+    desde: Date;
+    hasta?: Date;
+    duracionMinutos: number;
+    razon: string;
+  }>;
+
 }
 
 export interface TicketFormData {
@@ -65,7 +78,6 @@ export interface TicketFormData {
   categoria: string;
   subcategoria: string;
   detalle: string;
-  // ✅ Acepta string (selección única) o string[] (multiselección)
   tipoCliente: string | string[];
   tiposervicio: string;
   estado: string;
@@ -99,6 +111,9 @@ export interface TicketFormData {
   imputable: string;
   afectacion: boolean;
   escaladoPor?: string;
+   fechaAsignacionOpA?: string;  
+  holdDate?: string;          
+  createdAt?: string; 
 }
 
 export const initialFormState: TicketFormData = {
@@ -108,7 +123,7 @@ export const initialFormState: TicketFormData = {
   categoria: '',
   subcategoria: '',
   detalle: '',
-  tipoCliente: '', // ✅ Mantenemos string vacío por defecto para compatibilidad con selects simples
+  tipoCliente: '', 
   tiposervicio: '',
   estado: '',
   municipio: '',
@@ -141,6 +156,9 @@ export const initialFormState: TicketFormData = {
   imputable: '',
   afectacion: false,
   escaladoPor: '',
+  fechaAsignacionOpA: '',
+  holdDate: '',
+  createdAt: '',
 };
 
 export const getLocalDateTimeString = (date = new Date()): string => {
