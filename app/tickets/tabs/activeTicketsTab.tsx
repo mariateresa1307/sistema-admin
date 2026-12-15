@@ -7,6 +7,17 @@ import { getTickets, getUsers } from "@/lib/api";
 import { Pagination, Tickets } from "app/utils/types";
 import { TICKET_STATUS } from "app/utils/constants";
 
+
+// Normaliza cualquier variación: 'EN HOLD' → 'EN_HOLD', 'en_hold' → 'EN_HOLD'
+const normalizeStatus = (status: any): string => {
+  if (!status) return '';
+  return String(status).trim().toUpperCase().replace(/[\s-]+/g, '_');
+};
+
+const matchStatus = (status: any, target: string): boolean => {
+  return normalizeStatus(status) === normalizeStatus(target);
+};
+
 // ... (Mantén tus funciones de color y prioridad igual que antes) ...
 const getColorByTipoIncidencia = (tipoIncidencia: string): { bgcolor: string; color: string } => {
   const tipoUpper = (tipoIncidencia || '').toUpperCase();
@@ -34,18 +45,21 @@ const getTipoClienteValor = (value: any): string => {
   }
   return 'Sin especificar';
 };
+const normStatus = (s: any): string =>
+  String(s || '').trim().toUpperCase().replace(/[\s-]+/g, '_');
+
 
 const getTicketPriority = (ticket: any): number => {
-  const status = ticket.status;
   const incidentType = (ticket.incidentType || '').toUpperCase();
   const tipoClienteValor = getTipoClienteValor(ticket.tipoCliente).toUpperCase();
-  if (status === TICKET_STATUS.EN_GESTION) return 1;
+  
+  if (matchStatus(ticket.status, TICKET_STATUS.EN_GESTION)) return 1;
   if (incidentType.includes('MASIVA')) return 2;
-  if (tipoClienteValor.includes('CARRIER')) return 3;
-  if (tipoClienteValor.includes('CORPORATIVO')) return 4;
-  return 5;
+  if (matchStatus(ticket.status, TICKET_STATUS.HOLD)) return 3;
+  if (tipoClienteValor.includes('CARRIER')) return 4;
+  if (tipoClienteValor.includes('CORPORATIVO')) return 5;
+  return 6;
 };
-
 // ... (Mantén tu array `columns` igual que antes) ...
 const columns: GridColDef[] = [
   {
@@ -70,11 +84,11 @@ const columns: GridColDef[] = [
     },
   },
   { field: "caseNumber", headerName: "Tickets", flex: 1, minWidth: 120 },
-  
+
   { field: "subject", headerName: "Asunto de Caso", flex: 2, minWidth: 250 },
   {
     field: "operatorResponsable",
-    headerName: "Responsable", 
+    headerName: "Responsable",
     flex: 1.5,
     minWidth: 200,
     renderCell: (params: any) => {
@@ -95,16 +109,38 @@ const columns: GridColDef[] = [
     align: "center",
     headerAlign: "center",
     renderCell: (params) => {
-      const valor = params.value;
-      const Translations: Record<string, any> = {
-        [TICKET_STATUS.EN_GESTION]: { labelText: "EN GESTIÓN", bgcolor: "#fffbeb", color: "#92400e", border: "#fde68a" },
-        [TICKET_STATUS.ACTIVO]: { labelText: "ACTIVO", bgcolor: "#f0fdf4", color: "#166534", border: "#bbf7d0" },
-        [TICKET_STATUS.CERRADO]: { labelText: "CERRADO", bgcolor: "#fef2f2", color: "#991b1b", border: "#fecaca" },
-        ["default"]: { labelText: valor, bgcolor: "#f8fafc", color: "#64748b", border: "#e2e8f0" },
-      };
-      const config = Translations[valor] || Translations["default"];
-      return <Chip label={config.labelText} size="small" sx={{ bgcolor: config.bgcolor, color: config.color, border: `1px solid ${config.border}`, fontWeight: "bold", borderRadius: "6px", px: 0.5, boxShadow: 'none' }} />;
-    },
+  const normalizedKey = normalizeStatus(params.value);
+  
+  const Translations: Record<string, any> = {
+    EN_GESTION: { labelText: "EN GESTIÓN", bgcolor: "#fffbeb", color: "#92400e", border: "#fde68a" },
+    ACTIVO:     { labelText: "ACTIVO",     bgcolor: "#f0fdf4", color: "#166534", border: "#bbf7d0" },
+    CERRADO:    { labelText: "CERRADO",    bgcolor: "#fef2f2", color: "#991b1b", border: "#fecaca" },
+    EN_HOLD:    { labelText: "EN HOLD",    bgcolor: "#c7f7fe", color: "#096ab4", border: "#4db0fc" },
+  };
+  
+  const config = Translations[normalizedKey] || { 
+    labelText: params.value || 'N/A', 
+    bgcolor: "#f8fafc", 
+    color: "#64748b", 
+    border: "#e2e8f0" 
+  };
+  
+  return (
+    <Chip 
+      label={config.labelText} 
+      size="small" 
+      sx={{ 
+        bgcolor: config.bgcolor, 
+        color: config.color, 
+        border: `1px solid ${config.border}`, 
+        fontWeight: "bold", 
+        borderRadius: "6px", 
+        px: 0.5, 
+        boxShadow: 'none' 
+      }} 
+    />
+  );
+},
   },
 ];
 
@@ -142,22 +178,22 @@ export default function ActiveTicketsTab({
   }, []);
 
   // ✅ Cargar opciones de Tipo de Cliente para el dropdown
-   useEffect(() => {
+  useEffect(() => {
     const fetchTipoClientes = async () => {
       try {
-        const response = await getTickets({ limit: 1000, status: `${TICKET_STATUS.ACTIVO},${TICKET_STATUS.EN_GESTION}` });
+        const response = await getTickets({ limit: 1000, status: `${TICKET_STATUS.ACTIVO},${TICKET_STATUS.EN_GESTION},${TICKET_STATUS.HOLD}` });
         const data = response.data?.data || [];
         const uniqueTypes = new Map<string, string>();
-        
+
         // ✅ NORMALIZAR: Solo una opción para mantenimiento/ventana
         data.forEach((ticket: any) => {
           const incidentType = (ticket.incidentType || '').toUpperCase();
           const tc = ticket.tipoCliente;
-          
+
           // Si es FALLA MASIVA, VENTANA o MANTENIMIENTO, usar incidentType
           if (incidentType.includes('MASIVA') || incidentType.includes('VENTANA') || incidentType.includes('MANTENIMIENTO')) {
-            const normalizedKey = incidentType.includes('MASIVA') ? 'FALLA MASIVA' : 
-                                 (incidentType.includes('VENTANA') || incidentType.includes('MANTENIMIENTO')) ? 'VENTANA DE MANTENIMIENTO' : incidentType;
+            const normalizedKey = incidentType.includes('MASIVA') ? 'FALLA MASIVA' :
+              (incidentType.includes('VENTANA') || incidentType.includes('MANTENIMIENTO')) ? 'VENTANA DE MANTENIMIENTO' : incidentType;
             if (!uniqueTypes.has(normalizedKey)) {
               uniqueTypes.set(normalizedKey, normalizedKey);
             }
@@ -167,7 +203,7 @@ export default function ActiveTicketsTab({
             if (id && !uniqueTypes.has(id)) uniqueTypes.set(id, name);
           }
         });
-        
+
         setTipoClienteOptions(
           Array.from(uniqueTypes.entries())
             .map(([value, label]) => ({ value, label }))
@@ -185,12 +221,12 @@ export default function ActiveTicketsTab({
       const params: Record<string, any> = {
         page: page.page + 1,
         limit: page.pageSize,
-        status: `${TICKET_STATUS.ACTIVO},${TICKET_STATUS.EN_GESTION}`,
+        status: `${TICKET_STATUS.ACTIVO},${TICKET_STATUS.EN_GESTION},${TICKET_STATUS.HOLD}`, 
       };
 
       if (searchParams.value) {
         console.log('🚀 [fetchTickets] Aplicando filtro:', searchParams.field, '=', searchParams.value);
-        
+
         if (searchParams.field === 'operatorResponsable' || searchParams.field === 'operatorAsignado' || searchParams.field === 'operador') {
           params.operatorId = searchParams.value;
         } else if (searchParams.field === 'tipoCliente') {
@@ -214,10 +250,12 @@ export default function ActiveTicketsTab({
       console.log('📡 [fetchTickets] Enviando params al backend:', params);
       const response = await getTickets(params);
       const data = response.data?.data || [];
-      
-      const filteredData = data.filter((t: any) => 
-        t.status === TICKET_STATUS.ACTIVO || t.status === TICKET_STATUS.EN_GESTION
-      );
+
+      const filteredData = data.filter((t: any) =>
+  matchStatus(t.status, TICKET_STATUS.ACTIVO) ||
+  matchStatus(t.status, TICKET_STATUS.EN_GESTION) ||
+  matchStatus(t.status, TICKET_STATUS.HOLD)
+);
 
       filteredData.sort((a: any, b: any) => {
         const priorityA = getTicketPriority(a);

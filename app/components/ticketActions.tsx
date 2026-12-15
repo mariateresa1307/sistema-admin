@@ -20,7 +20,7 @@ interface TicketActionsProps {
   onSave: () => void;
   onCloseTicket?: () => void;
   onReopenTicket?: () => void;
-  onHoldTicket?: () => void;     
+  onHoldTicket?: () => void;
   onResumeTicket?: () => void;
   isEditMode?: boolean;
   ticketStatus?: string;
@@ -42,13 +42,20 @@ export const TicketActions = ({
   isEditMode = false,
   ticketStatus = '',
   isAdmin = false,
-  
 }: TicketActionsProps) => {
-  
   const isLastStep = activeStep === totalSteps - 1;
-  const normalizedStatus = ticketStatus?.toString().trim().toUpperCase() || '';
+
+  // ✅ Normalización robusta: mayúsculas + espacios/underscores unificados
+  const normalizedStatus = (ticketStatus || '')
+    .toString()
+    .trim()
+    .toUpperCase()
+    .replace(/\s+/g, '_'); // 'EN HOLD' → 'EN_HOLD', 'en_hold' → 'EN_HOLD'
+
   const isClosed = normalizedStatus === 'CERRADO';
-  const isHold = (ticketStatus || '').toUpperCase() === 'EN HOLD';
+  const isHold = normalizedStatus === 'EN_HOLD' || normalizedStatus === 'HOLD';
+  const isActivo = normalizedStatus === 'ACTIVO';
+
   return (
     <Box
       sx={{
@@ -97,26 +104,10 @@ export const TicketActions = ({
 
       {/* Botones de la derecha */}
       <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
-
         <Stack direction="row" spacing={1}>
-        {/* ✅ Botón HOLD / RESUME (solo en edición y no cerrado) */}
-        {isEditMode && !isClosed && (
-          isHold ? (
-            <Button
-              variant="contained"
-              onClick={onResumeTicket}
-              startIcon={<PlayArrowIcon />}
-              sx={{
-                bgcolor: '#2e7d32',
-                borderRadius: '8px',
-                textTransform: 'none',
-                fontWeight: 600,
-                '&:hover': { bgcolor: '#1b5e20' },
-              }}
-            >
-              Reanudar
-            </Button>
-          ) : (
+
+          {/* ✅ Botón HOLD: SOLO si está en estado ACTIVO */}
+          {isEditMode && isActivo && !isClosed && (
             <Button
               variant="contained"
               onClick={onHoldTicket}
@@ -131,118 +122,139 @@ export const TicketActions = ({
             >
               Hold
             </Button>
-          )
-        )}
-        
-        {/* CASO 1: Último paso (Paso 2) */}
-        {isLastStep ? (
-          <>
-            {/* Botón de Estado: Activar (Solo si está CERRADO y es Admin) */}
-            {isEditMode && onReopenTicket && isClosed && isAdmin && (
-              <Button
-                variant="contained"
-                onClick={onReopenTicket}
-                startIcon={<ReplayIcon />}
-                sx={{
-                  bgcolor: '#6BB1E2',
-                  color: '#FFFFFF',
-                  '&:hover': { bgcolor: '#0288d1' },
-                  borderRadius: '8px',
-                  textTransform: 'none',
-                  fontWeight: 700,
-                  fontFamily: corporateFont,
-                  px: 3,
-                }}
-              >
-                Activar Ticket
-              </Button>
-            )}
+          )}
 
-            {/* Botón de Estado Cerrar (Solo si está ACTIVO o EN_GESTION) */}
-            {isEditMode && onCloseTicket && !isClosed && (normalizedStatus === 'ACTIVO' || normalizedStatus === 'EN_GESTION') && (
-              <Button
-                variant="contained"
-                onClick={onCloseTicket}
-                startIcon={<CloseIcon />}
-                sx={{
-                  bgcolor: '#BE2915',
-                  color: '#FFFFFF',
-                  '&:hover': { bgcolor: '#9A2111' },
-                  borderRadius: '8px',
-                  textTransform: 'none',
-                  fontWeight: 700,
-                  fontFamily: corporateFont,
-                  px: 3,
-                }}
-              >
-                Cerrar Ticket
-              </Button>
-            )}
+          {/* ✅ Botón REANUDAR: SOLO si está en estado EN HOLD */}
+          {isEditMode && isHold && (
+            <Button
+              variant="contained"
+              onClick={onResumeTicket}
+              startIcon={<PlayArrowIcon />}
+              sx={{
+                bgcolor: '#2e7d32',
+                borderRadius: '8px',
+                textTransform: 'none',
+                fontWeight: 600,
+                '&:hover': { bgcolor: '#1b5e20' },
+              }}
+            >
+              Reanudar
+            </Button>
+          )}
 
-            {/*  Botón Guardar*/}
-            {!isClosed && (
-              <Button
-                variant="contained"
-                onClick={onSave}
-                startIcon={<SaveIcon />}
-                sx={{
-                  bgcolor: '#121227',
-                  color: '#FFFFFF',
-                  '&:hover': { bgcolor: '#0a0a1a' },
-                  borderRadius: '8px',
-                  textTransform: 'none',
-                  fontWeight: 700,
-                  fontFamily: corporateFont,
-                  px: 3,
-                }}
-              >
-                Guardar
-              </Button>
-            )}
+          {/* CASO 1: Último paso (Paso 2) */}
+          {isLastStep ? (
+            <>
+              {/* Botón Activar (Solo si está CERRADO y es Admin) */}
+              {isEditMode && onReopenTicket && isClosed && isAdmin && (
+                <Button
+                  variant="contained"
+                  onClick={onReopenTicket}
+                  startIcon={<ReplayIcon />}
+                  sx={{
+                    bgcolor: '#6BB1E2',
+                    color: '#FFFFFF',
+                    '&:hover': { bgcolor: '#0288d1' },
+                    borderRadius: '8px',
+                    textTransform: 'none',
+                    fontWeight: 700,
+                    fontFamily: corporateFont,
+                    px: 3,
+                  }}
+                >
+                  Activar Ticket
+                </Button>
+              )}
 
-            {/* Botón Salir: SOLO si está cerrado */}
-            {isClosed && (
-              <Button
-                variant="outlined"
-                onClick={onClose}
-                startIcon={<ExitToAppIcon />}
-                sx={{
-                  bgcolor: 'transparent',
-                  color: '#121227',
-                  border: '2px solid #121227',
-                  '&:hover': { bgcolor: '#121227', color: '#FFFFFF' },
-                  borderRadius: '8px',
-                  textTransform: 'none',
-                  fontWeight: 700,
-                  fontFamily: corporateFont,
-                  px: 3,
-                }}
-              >
-                Salir
-              </Button>
-            )}
-          </>
-        ) : (
-          /* CASO 2: Paso 1 (Mostrar solo "Siguiente") */
-          <Button
-            variant="contained"
-            onClick={onNext}
-            disabled={!isStep0Complete }
-            sx={{
-              bgcolor: '#121227',
-              color: '#FFFFFF',
-              '&:hover': { bgcolor: '#0a0a1a' },
-              '&:disabled': { bgcolor: '#9e9e9e', color: '#ffffff' },
-              borderRadius: '8px',
-              textTransform: 'none',
-              fontWeight: 700,
-              fontFamily: corporateFont,
-              px: 3,
-            }}
-          >
-            Siguiente
-          </Button>
-        )}
+              {/* Botón Cerrar (Solo si está ACTIVO, EN_GESTION o EN_HOLD) */}
+              {isEditMode && onCloseTicket && !isClosed && (
+                normalizedStatus === 'ACTIVO' ||
+                normalizedStatus === 'EN_GESTION' ||
+                normalizedStatus === 'EN_HOLD'
+              ) && (
+                <Button
+                  variant="contained"
+                  onClick={onCloseTicket}
+                  startIcon={<CloseIcon />}
+                  sx={{
+                    bgcolor: '#BE2915',
+                    color: '#FFFFFF',
+                    '&:hover': { bgcolor: '#9A2111' },
+                    borderRadius: '8px',
+                    textTransform: 'none',
+                    fontWeight: 700,
+                    fontFamily: corporateFont,
+                    px: 3,
+                  }}
+                >
+                  Cerrar Ticket
+                </Button>
+              )}
+
+              {/* Botón Guardar (si no está cerrado) */}
+              {!isClosed && (
+                <Button
+                  variant="contained"
+                  onClick={onSave}
+                  startIcon={<SaveIcon />}
+                  sx={{
+                    bgcolor: '#121227',
+                    color: '#FFFFFF',
+                    '&:hover': { bgcolor: '#0a0a1a' },
+                    borderRadius: '8px',
+                    textTransform: 'none',
+                    fontWeight: 700,
+                    fontFamily: corporateFont,
+                    px: 3,
+                  }}
+                >
+                  Guardar
+                </Button>
+              )}
+
+              {/* Botón Salir: SOLO si está cerrado */}
+              {isClosed && (
+                <Button
+                  variant="outlined"
+                  onClick={onClose}
+                  startIcon={<ExitToAppIcon />}
+                  sx={{
+                    bgcolor: 'transparent',
+                    color: '#121227',
+                    border: '2px solid #121227',
+                    '&:hover': { bgcolor: '#121227', color: '#FFFFFF' },
+                    borderRadius: '8px',
+                    textTransform: 'none',
+                    fontWeight: 700,
+                    fontFamily: corporateFont,
+                    px: 3,
+                  }}
+                >
+                  Salir
+                </Button>
+              )}
+            </>
+          ) : (
+            /* CASO 2: Paso 1 (Mostrar solo "Siguiente") */
+            <Button
+              variant="contained"
+              onClick={onNext}
+              disabled={!isStep0Complete}
+              sx={{
+                bgcolor: '#121227',
+                color: '#FFFFFF',
+                '&:hover': { bgcolor: '#0a0a1a' },
+                '&:disabled': { bgcolor: '#9e9e9e', color: '#ffffff' },
+                borderRadius: '8px',
+                textTransform: 'none',
+                fontWeight: 700,
+                fontFamily: corporateFont,
+                px: 3,
+              }}
+            >
+              Siguiente
+            </Button>
+          )}
         </Stack>
       </Box>
     </Box>

@@ -330,6 +330,7 @@ const isSelectSearchField = isUserStatusField || isStatusField || isTipoServicio
     } else {
       items.push(<MenuItem key="activo" value={TICKET_STATUS.ACTIVO}>ACTIVO</MenuItem>);
       items.push(<MenuItem key="gestion" value={TICKET_STATUS.EN_GESTION}>EN GESTIÓN</MenuItem>);
+      items.push(<MenuItem key="hold" value={TICKET_STATUS.HOLD}>EN HOLD</MenuItem>);
     }
     return items;
   };
